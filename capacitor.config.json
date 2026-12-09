@@ -1,0 +1,9 @@
+{
+  "appId": "ru.colorlines.classic1992",
+  "appName": "Цветные линии",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

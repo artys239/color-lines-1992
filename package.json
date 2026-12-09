@@ -1,0 +1,19 @@
+{
+  "name": "color-lines-1992-remake",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Классическая игра Цветные линии (1992) для ПК (HTML) и Android (Capacitor/PWA)",
+  "scripts": {
+    "test": "node tests/verify-core.mjs",
+    "build": "node scripts/build.mjs",
+    "cap:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

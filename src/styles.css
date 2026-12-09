@@ -1,0 +1,417 @@
+:root {
+  --bevel-bg: #b4b4b4;
+  --bevel-hi: #f2f2f2;
+  --bevel-lo: #565656;
+  --bevel-deep: #242424;
+  --lcd-bg: #050a05;
+  --lcd-green: #2fe62f;
+  --lcd-red: #ff4242;
+  --lcd-dim: #7c7c7c;
+  --gold: #ffff44;
+  --ui-font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono-font: "Consolas", "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+  font-family: var(--ui-font);
+  touch-action: manipulation;
+}
+
+body.mode-pixel {
+  font-family: var(--mono-font);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background: var(--bevel-bg);
+}
+
+/* Classic 3D beveled top bar */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--bevel-bg);
+  border-top: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-lo);
+  flex-shrink: 0;
+}
+
+.lcd-frame {
+  background: var(--bevel-bg);
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+  padding: 2px;
+  min-width: 112px;
+}
+
+.lcd-screen {
+  background: var(--lcd-bg);
+  color: var(--lcd-green);
+  font-family: var(--mono-font);
+  font-weight: 700;
+  font-size: clamp(16px, 2.3vw, 22px);
+  letter-spacing: 2px;
+  text-align: right;
+  padding: 2px 10px;
+  min-height: 28px;
+  line-height: 24px;
+  text-shadow: 0 0 6px rgba(47, 230, 47, 0.45);
+}
+
+.next-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.next-title {
+  font-weight: 800;
+  font-size: clamp(13px, 2vw, 20px);
+  letter-spacing: 1.5px;
+  color: #f4f4f4;
+  text-shadow: 1px 1px 0 #3a3a3a, -1px -1px 0 #686868;
+}
+
+.preview-frame {
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+  background: #888;
+  padding: 1px;
+  display: flex;
+}
+
+#previewCanvas {
+  width: 96px;
+  height: 30px;
+  display: block;
+}
+
+/* Main black stage */
+.stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  background: #000;
+  border-top: 2px solid var(--bevel-deep);
+  border-bottom: 2px solid var(--bevel-hi);
+}
+
+#stageCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+/* Bottom control panel (7 buttons like screenshot) */
+.bottom-bar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bevel-bg);
+  border-top: 2px solid var(--bevel-hi);
+  flex-shrink: 0;
+}
+
+.fn-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.fn-keycap {
+  background: #c6c6c6;
+  color: #161616;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 12px;
+  min-width: 44px;
+  text-align: center;
+  border-top: 2px solid var(--bevel-hi);
+  border-left: 2px solid var(--bevel-hi);
+  border-right: 2px solid var(--bevel-lo);
+  border-bottom: 2px solid var(--bevel-lo);
+  box-shadow: 0 1px 0 #333;
+  transition: transform 0.05s;
+}
+
+.fn-btn:active .fn-keycap {
+  transform: translateY(1px);
+  border-top-color: var(--bevel-lo);
+  border-left-color: var(--bevel-lo);
+  border-right-color: var(--bevel-hi);
+  border-bottom-color: var(--bevel-hi);
+}
+
+.fn-label {
+  width: 100%;
+  background: #0b0d0b;
+  color: var(--lcd-dim);
+  font-family: var(--mono-font);
+  font-weight: 700;
+  font-size: clamp(10px, 1.1vw, 12px);
+  letter-spacing: 0.5px;
+  padding: 3px 4px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+}
+
+.fn-btn.is-on .fn-label {
+  color: var(--lcd-green);
+  text-shadow: 0 0 5px rgba(47, 230, 47, 0.35);
+}
+
+.fn-btn.is-accent .fn-label {
+  color: var(--lcd-red);
+  text-shadow: 0 0 5px rgba(255, 66, 66, 0.35);
+}
+
+.fn-btn.is-accent.is-pixel .fn-label {
+  color: #ff9d2e;
+}
+
+.fn-btn:hover .fn-label {
+  filter: brightness(1.2);
+}
+
+/* Modals (Top 10, Name entry, Help) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.68);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 40;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.retro-dialog {
+  width: min(440px, 100%);
+  background: var(--bevel-bg);
+  border-top: 3px solid var(--bevel-hi);
+  border-left: 3px solid var(--bevel-hi);
+  border-right: 3px solid var(--bevel-lo);
+  border-bottom: 3px solid var(--bevel-lo);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  padding: 10px;
+}
+
+.retro-titlebar {
+  background: #0b246a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 6px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.retro-close {
+  background: var(--bevel-bg);
+  color: #111;
+  border-top: 2px solid var(--bevel-hi);
+  border-left: 2px solid var(--bevel-hi);
+  border-right: 2px solid var(--bevel-lo);
+  border-bottom: 2px solid var(--bevel-lo);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 1px 7px;
+}
+
+.retro-panel {
+  background: #070b07;
+  color: #eaeaea;
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.top-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono-font);
+  font-size: 14px;
+}
+
+.top-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #182218;
+}
+
+.top-table tr.is-king td {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.top-table tr.is-new td {
+  color: var(--lcd-green);
+  font-weight: 700;
+}
+
+.top-table td.rank {
+  width: 32px;
+  color: #888;
+}
+
+.top-table td.score {
+  text-align: right;
+  font-weight: 700;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.retro-action-btn {
+  background: #c8c8c8;
+  color: #111;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-top: 2px solid var(--bevel-hi);
+  border-left: 2px solid var(--bevel-hi);
+  border-right: 2px solid var(--bevel-lo);
+  border-bottom: 2px solid var(--bevel-lo);
+  cursor: pointer;
+}
+
+.retro-action-btn.primary {
+  background: #d8e8c8;
+}
+
+.retro-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #0e160e;
+  color: var(--gold);
+  font-family: var(--mono-font);
+  font-size: 16px;
+  font-weight: 700;
+  border: 2px inset #666;
+  outline: none;
+  user-select: text;
+}
+
+/* Mobile / Portrait responsive rules */
+@media (max-width: 720px), (max-aspect-ratio: 11/10) {
+  .top-bar {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .lcd-frame {
+    min-width: 72px;
+  }
+
+  .lcd-screen {
+    font-size: 16px;
+    padding: 2px 6px;
+    min-height: 24px;
+    line-height: 20px;
+  }
+
+  .next-strip {
+    gap: 5px;
+  }
+
+  .next-title {
+    display: none;
+  }
+
+  #previewCanvas {
+    width: 84px;
+    height: 26px;
+  }
+
+  .bottom-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .fn-btn {
+    background: #c6c6c6;
+    border-top: 2px solid var(--bevel-hi);
+    border-left: 2px solid var(--bevel-hi);
+    border-right: 2px solid var(--bevel-lo);
+    border-bottom: 2px solid var(--bevel-lo);
+    padding: 4px 3px;
+    gap: 2px;
+  }
+
+  .fn-keycap {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+    font-size: 10px;
+    color: #444;
+    min-width: 0;
+  }
+
+  .fn-label {
+    font-size: 11px;
+    padding: 3px 2px;
+  }
+
+  .fn-btn:last-child {
+    grid-column: span 2;
+  }
+}

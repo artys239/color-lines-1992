@@ -1,0 +1,585 @@
+import {
+  createGame,
+  cloneGame,
+  lnMove,
+  lnReachable,
+  lnFindPath,
+  lnGameOver,
+  clockFromDate,
+} from './core/lines-core.js';
+import { StageRenderer } from './render/stage.js';
+import { sound } from './audio/sound.js';
+import {
+  loadState,
+  saveState,
+  qualifiesForTop,
+  insertTopScore,
+  defaultTopTable,
+} from './store/records.js';
+
+const stored = loadState();
+let topTable = stored.top;
+let lastPlayerName = stored.lastName;
+let settings = stored.settings;
+
+const $ = (id) => document.getElementById(id);
+
+const stageCanvas = $('stageCanvas');
+const previewCanvas = $('previewCanvas');
+const renderer = new StageRenderer(stageCanvas, previewCanvas);
+
+const els = {
+  kingScore: $('kingScore'),
+  playerScore: $('playerScore'),
+  btnPath: $('btnPath'),
+  btnSound: $('btnSound'),
+  btnHint: $('btnHint'),
+  btnGfx: $('btnGfx'),
+  btnTop: $('btnTop'),
+  btnNew: $('btnNew'),
+  btnHelp: $('btnHelp'),
+  gfxLabel: $('gfxLabel'),
+  modalTop: $('modalTop'),
+  topTableBody: $('topTableBody'),
+  topSummary: $('topSummary'),
+  modalName: $('modalName'),
+  nameInput: $('nameInput'),
+  namePromptScore: $('namePromptScore'),
+  modalHelp: $('modalHelp'),
+};
+
+let game = null;
+let shown = null;
+let sel = null;
+let hoverCell = null;
+let cursor = { x: 5, y: 5 };
+let showCursor = false;
+let turnT0 = clockFromDate();
+let crowned = false;
+let crownAnim = { active: false, start: 0 };
+let demoMode = false;
+let demoSeed = 1;
+let lastDemoStep = 0;
+let pendingRank = -1;
+let pendingScore = 0;
+let pendingReason = 'gameover'; // 'gameover' | 'restart'
+
+let anim = {
+  active: false,
+  type: null, // 'move' | 'vanish' | 'grow'
+  start: 0,
+  duration: 0,
+  progress: 0,
+  path: null,
+  colour: 0,
+  stepBeeped: -1,
+};
+
+function persist() {
+  saveState({
+    top: topTable,
+    lastName: lastPlayerName,
+    settings,
+  });
+}
+
+function bestScore() {
+  return topTable[0]?.score ?? 100;
+}
+
+function syncUiButtons() {
+  sound.enabled = settings.sound;
+  sound.mode = settings.gfxMode;
+
+  document.body.classList.toggle('mode-pixel', settings.gfxMode === 'pixel');
+  els.btnPath.classList.toggle('is-on', settings.pathHint);
+  els.btnSound.classList.toggle('is-on', settings.sound);
+  els.btnHint.classList.toggle('is-on', settings.nextHint);
+  els.btnGfx.classList.toggle('is-pixel', settings.gfxMode === 'pixel');
+  els.gfxLabel.textContent = settings.gfxMode === 'pixel' ? 'PIXEL-ART' : 'HD-РЕТРО';
+
+  els.kingScore.textContent = String(bestScore());
+  els.playerScore.textContent = String(game ? game.score : 0);
+}
+
+function randomSeed() {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return arr[0] || 1;
+  }
+  return (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0 || 1;
+}
+
+function startNewGame(seed = randomSeed()) {
+  game = createGame(seed);
+  shown = cloneGame(game);
+  sel = null;
+  anim.active = false;
+  anim.type = null;
+  crowned = false;
+  crownAnim.active = false;
+  demoMode = false;
+  turnT0 = clockFromDate();
+  syncUiButtons();
+}
+
+function computeReachableSet() {
+  if (!sel || !settings.pathHint || anim.active) return null;
+  const set = new Set();
+  for (let y = 1; y <= 9; y++) {
+    for (let x = 1; x <= 9; x++) {
+      if (game.board[x][y] === 0 && lnReachable(game, sel.x, sel.y, x, y)) {
+        set.add(`${x},${y}`);
+      }
+    }
+  }
+  return set;
+}
+
+function computePathSet() {
+  if (!sel || !hoverCell || !settings.pathHint || anim.active) return null;
+  if (game.board[hoverCell.x][hoverCell.y] !== 0) return null;
+  const path = lnFindPath(game, sel.x, sel.y, hoverCell.x, hoverCell.y);
+  if (!path) return null;
+  return new Set(path.map(([x, y]) => `${x},${y}`));
+}
+
+function executeMove(x, y) {
+  const t1 = clockFromDate();
+  const path = lnFindPath(game, sel.x, sel.y, x, y);
+  shown = cloneGame(game);
+  const movingColour = game.board[sel.x][sel.y];
+  shown.board[sel.x][sel.y] = 0;
+
+  lnMove(game, sel.x, sel.y, x, y, turnT0, t1);
+  sel = null;
+
+  const stepMs = demoMode ? 12 : (settings.gfxMode === 'pixel' ? 30 : 26);
+  anim = {
+    active: true,
+    type: 'move',
+    start: performance.now(),
+    duration: Math.max(80, (path ? path.length : 1) * stepMs),
+    progress: 0,
+    path,
+    colour: movingColour,
+    stepBeeped: -1,
+  };
+}
+
+function tryMoveOrSelect(x, y) {
+  if (anim.active || modalOpen()) return;
+  if (demoMode) demoMode = false;
+
+  if (game.board[x][y] > 0) {
+    sel = { x, y };
+    sound.select();
+    return;
+  }
+  if (!sel) return;
+
+  if (!lnReachable(game, sel.x, sel.y, x, y)) {
+    sound.blocked();
+    return;
+  }
+
+  executeMove(x, y);
+}
+
+function finishTurnAnimation() {
+  anim.active = false;
+  anim.type = null;
+  turnT0 = clockFromDate();
+  els.playerScore.textContent = String(game.score);
+
+  if (game.score > bestScore() && !crowned) {
+    crowned = true;
+    crownAnim = { active: true, start: performance.now() };
+    sound.crown();
+  }
+
+  if (lnGameOver(game)) {
+    sound.gameOver();
+    handleGameEnded('gameover');
+  }
+}
+
+function updateAnimation(now) {
+  if (!anim.active) return;
+  const elapsed = now - anim.start;
+  anim.progress = Math.min(1, elapsed / anim.duration);
+
+  if (anim.type === 'move' && anim.path) {
+    const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+    if (idx > anim.stepBeeped && idx > 0) {
+      anim.stepBeeped = idx;
+      sound.step();
+    }
+  }
+
+  if (anim.progress < 1) return;
+
+  if (anim.type === 'move') {
+    const dest = anim.path[anim.path.length - 1];
+    shown.board[dest[0]][dest[1]] = anim.colour;
+    sound.land();
+
+    let gone = 0;
+    let grown = 0;
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        if (shown.board[x][y] > 0 && game.board[x][y] === 0) gone++;
+        if (shown.board[x][y] === 0 && game.board[x][y] > 0) grown++;
+      }
+    }
+
+    if (gone > 0) {
+      sound.vanish(gone);
+      anim = {
+        active: true,
+        type: 'vanish',
+        start: now,
+        duration: settings.gfxMode === 'pixel' ? 180 : 240,
+        progress: 0,
+        path: null,
+        colour: 0,
+        stepBeeped: -1,
+      };
+    } else if (grown > 0) {
+      anim = {
+        active: true,
+        type: 'grow',
+        start: now,
+        duration: settings.gfxMode === 'pixel' ? 270 : 260,
+        progress: 0,
+        path: null,
+        colour: 0,
+        stepBeeped: -1,
+      };
+    } else {
+      finishTurnAnimation();
+    }
+  } else if (anim.type === 'vanish') {
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        if (shown.board[x][y] > 0 && game.board[x][y] === 0) shown.board[x][y] = 0;
+      }
+    }
+    let grown = 0;
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        if (shown.board[x][y] === 0 && game.board[x][y] > 0) grown++;
+      }
+    }
+    if (grown > 0) {
+      anim = {
+        active: true,
+        type: 'grow',
+        start: now,
+        duration: settings.gfxMode === 'pixel' ? 270 : 260,
+        progress: 0,
+        path: null,
+        colour: 0,
+        stepBeeped: -1,
+      };
+    } else {
+      finishTurnAnimation();
+    }
+  } else if (anim.type === 'grow') {
+    finishTurnAnimation();
+  }
+}
+
+/* ---- Modals & Top Ten ---- */
+
+function modalOpen() {
+  return !els.modalTop.hidden || !els.modalName.hidden || !els.modalHelp.hidden;
+}
+
+function closeAllModals() {
+  els.modalTop.hidden = true;
+  els.modalName.hidden = true;
+  els.modalHelp.hidden = true;
+}
+
+function renderTopModal(summaryText = '') {
+  els.topTableBody.innerHTML = '';
+  topTable.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    if (i === 0) tr.classList.add('is-king');
+    if (i === pendingRank) tr.classList.add('is-new');
+    tr.innerHTML = `
+      <td class="rank">${i + 1}.</td>
+      <td>${escapeHtml(row.name)}</td>
+      <td class="score">${row.score}</td>
+    `;
+    els.topTableBody.appendChild(tr);
+  });
+  els.topSummary.textContent = summaryText || `Король: ${bestScore()} очк. | Текущая партия: ${game.score}`;
+}
+
+function openTopModal(summaryText = '') {
+  closeAllModals();
+  renderTopModal(summaryText);
+  els.modalTop.hidden = false;
+}
+
+function handleGameEnded(reason) {
+  pendingReason = reason;
+  pendingScore = game.score;
+  pendingRank = -1;
+  if (!demoMode && qualifiesForTop(topTable, game.score)) {
+    closeAllModals();
+    els.namePromptScore.textContent = `Вы набрали ${game.score} очк. и вошли в Топ-10!`;
+    els.nameInput.value = lastPlayerName || '';
+    els.modalName.hidden = false;
+    setTimeout(() => els.nameInput.focus(), 40);
+  } else if (reason === 'gameover') {
+    openTopModal(`Игра окончена! Итог: ${game.score} очк.`);
+  } else {
+    startNewGame();
+  }
+}
+
+function submitTopName() {
+  const name = els.nameInput.value.trim().slice(0, 13) || 'Игрок';
+  lastPlayerName = name;
+  const res = insertTopScore(topTable, name, pendingScore);
+  topTable = res.top;
+  pendingRank = res.rank;
+  persist();
+  syncUiButtons();
+  openTopModal(
+    pendingRank === 0
+      ? `Новый Король — ${name} (${pendingScore} очк.)!`
+      : `Результат ${pendingScore} записан на ${pendingRank + 1}-е место.`
+  );
+}
+
+/* ---- Demo Bot (for fun / preview) ---- */
+function demoRand(n) {
+  demoSeed = (Math.imul(demoSeed, 0x08088405) + 1) >>> 0;
+  return (demoSeed >>> 16) % n;
+}
+
+function stepDemo(now) {
+  if (!demoMode || anim.active || modalOpen()) return;
+  if (now - lastDemoStep < 420) return;
+  lastDemoStep = now;
+
+  const balls = [];
+  const empties = [];
+  for (let y = 1; y <= 9; y++) {
+    for (let x = 1; x <= 9; x++) {
+      if (game.board[x][y] > 0) balls.push([x, y]);
+      else empties.push([x, y]);
+    }
+  }
+  if (!balls.length || !empties.length) {
+    demoMode = false;
+    return;
+  }
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const [fx, fy] = balls[demoRand(balls.length)];
+    const [tx, ty] = empties[demoRand(empties.length)];
+    if (lnReachable(game, fx, fy, tx, ty)) {
+      sel = { x: fx, y: fy };
+      executeMove(tx, ty);
+      return;
+    }
+  }
+  demoMode = false;
+}
+
+/* ---- Actions ---- */
+function togglePath() {
+  settings.pathHint = !settings.pathHint;
+  persist();
+  syncUiButtons();
+}
+
+function toggleSound() {
+  settings.sound = !settings.sound;
+  persist();
+  syncUiButtons();
+  if (settings.sound) sound.select();
+}
+
+function toggleHint() {
+  settings.nextHint = !settings.nextHint;
+  persist();
+  syncUiButtons();
+}
+
+function toggleGfx() {
+  settings.gfxMode = settings.gfxMode === 'hd' ? 'pixel' : 'hd';
+  persist();
+  syncUiButtons();
+  if (settings.sound) sound.select();
+}
+
+function triggerRestart() {
+  if (anim.active) return;
+  if (game.score > 0 && !demoMode) {
+    handleGameEnded('restart');
+  } else {
+    pendingReason = 'gameover';
+    startNewGame();
+  }
+}
+
+function openHelp() {
+  closeAllModals();
+  els.modalHelp.hidden = false;
+}
+
+/* ---- Input Listeners ---- */
+stageCanvas.addEventListener('pointermove', (e) => {
+  const rect = stageCanvas.getBoundingClientRect();
+  hoverCell = renderer.cellFromPoint(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+stageCanvas.addEventListener('pointerleave', () => {
+  hoverCell = null;
+});
+
+stageCanvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  showCursor = false;
+  const rect = stageCanvas.getBoundingClientRect();
+  const cell = renderer.cellFromPoint(e.clientX - rect.left, e.clientY - rect.top);
+  if (cell) {
+    cursor = { ...cell };
+    tryMoveOrSelect(cell.x, cell.y);
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'F11') return;
+
+  if (!els.modalName.hidden) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitTopName();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeAllModals();
+      startNewGame();
+    }
+    return;
+  }
+
+  if (modalOpen()) {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const shouldRestart = !els.modalTop.hidden && (lnGameOver(game) || pendingReason === 'restart');
+      closeAllModals();
+      if (shouldRestart) {
+        pendingReason = 'gameover';
+        startNewGame();
+      }
+    }
+    return;
+  }
+
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'Escape'].includes(e.key)) {
+    e.preventDefault();
+  }
+
+  if (e.key === 'F1') togglePath();
+  else if (e.key === 'F2') toggleSound();
+  else if (e.key === 'F3') toggleHint();
+  else if (e.key === 'F4') toggleGfx();
+  else if (e.key === 'F5') { pendingRank = -1; openTopModal(); }
+  else if (e.key === 'F6') triggerRestart();
+  else if (e.key === 'Escape') openHelp();
+  else if (e.key === 'ArrowLeft') { showCursor = true; cursor.x = cursor.x > 1 ? cursor.x - 1 : 9; }
+  else if (e.key === 'ArrowRight') { showCursor = true; cursor.x = cursor.x < 9 ? cursor.x + 1 : 1; }
+  else if (e.key === 'ArrowUp') { showCursor = true; cursor.y = cursor.y > 1 ? cursor.y - 1 : 9; }
+  else if (e.key === 'ArrowDown') { showCursor = true; cursor.y = cursor.y < 9 ? cursor.y + 1 : 1; }
+  else if (e.key === ' ' || e.key === 'Enter') {
+    showCursor = true;
+    tryMoveOrSelect(cursor.x, cursor.y);
+  }
+});
+
+// Toolbar buttons
+els.btnPath.addEventListener('click', togglePath);
+els.btnSound.addEventListener('click', toggleSound);
+els.btnHint.addEventListener('click', toggleHint);
+els.btnGfx.addEventListener('click', toggleGfx);
+els.btnTop.addEventListener('click', () => { pendingRank = -1; openTopModal(); });
+els.btnNew.addEventListener('click', triggerRestart);
+els.btnHelp.addEventListener('click', openHelp);
+
+// Modal controls
+function closeTopModal() {
+  const shouldRestart = lnGameOver(game) || pendingReason === 'restart';
+  closeAllModals();
+  if (shouldRestart) {
+    pendingReason = 'gameover';
+    startNewGame();
+  }
+}
+$('closeTopBtn').addEventListener('click', closeTopModal);
+$('okTopBtn').addEventListener('click', closeTopModal);
+$('resetTopBtn').addEventListener('click', () => {
+  topTable = defaultTopTable();
+  pendingRank = -1;
+  persist();
+  syncUiButtons();
+  renderTopModal('Рекорды сброшены (Король: 100 очк.).');
+});
+
+$('saveNameBtn').addEventListener('click', submitTopName);
+$('skipNameBtn').addEventListener('click', () => {
+  closeAllModals();
+  startNewGame();
+});
+
+$('closeHelpBtn').addEventListener('click', closeAllModals);
+$('okHelpBtn').addEventListener('click', closeAllModals);
+$('demoBtn').addEventListener('click', () => {
+  closeAllModals();
+  startNewGame(1);
+  demoSeed = 7;
+  demoMode = true;
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+/* ---- Main loop ---- */
+function frame(now) {
+  stepDemo(now);
+  updateAnimation(now);
+  renderer.render(
+    {
+      gfxMode: settings.gfxMode,
+      shownBoard: shown.board,
+      realBoard: game.board,
+      anim,
+      sel,
+      hoverCell,
+      cursor,
+      showCursor,
+      pathSet: computePathSet(),
+      reachableSet: computeReachableSet(),
+      pathHint: settings.pathHint,
+      bestScore: bestScore(),
+      score: game.score,
+      crowned,
+      crownAnim,
+      nextColours: game.next,
+      nextCount: game.nextCount,
+      nextHint: settings.nextHint,
+    },
+    now
+  );
+  requestAnimationFrame(frame);
+}
+
+startNewGame();
+requestAnimationFrame(frame);

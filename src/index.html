@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#b4b4b4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Цветные линии (Color Lines 1992)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="lcd-frame" title="Рекорд Короля">
+        <div class="lcd-screen" id="kingScore">100</div>
+      </div>
+
+      <div class="next-strip">
+        <span class="next-title">НОВЫЕ</span>
+        <div class="preview-frame">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+        <span class="next-title">ЦВЕТА</span>
+      </div>
+
+      <div class="lcd-frame" title="Ваш счёт">
+        <div class="lcd-screen" id="playerScore">0</div>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="stageCanvas"></canvas>
+    </main>
+
+    <footer class="bottom-bar">
+      <button class="fn-btn is-on" id="btnPath" type="button" title="Показ пути и доступных клеток (F1)">
+        <span class="fn-keycap">F1</span>
+        <span class="fn-label">ПУТЬ</span>
+      </button>
+
+      <button class="fn-btn is-on" id="btnSound" type="button" title="Включить или выключить звук (F2)">
+        <span class="fn-keycap">F2</span>
+        <span class="fn-label">ЗВУК</span>
+      </button>
+
+      <button class="fn-btn is-on" id="btnHint" type="button" title="Показывать следующие 3 шара (F3)">
+        <span class="fn-keycap">F3</span>
+        <span class="fn-label">ПОДСКАЗКА</span>
+      </button>
+
+      <button class="fn-btn is-accent" id="btnGfx" type="button" title="Переключить стиль графики HD / Pixel-Art (F4)">
+        <span class="fn-keycap">F4</span>
+        <span class="fn-label" id="gfxLabel">HD-РЕТРО</span>
+      </button>
+
+      <button class="fn-btn" id="btnTop" type="button" title="Таблица рекордов Топ-10 (F5)">
+        <span class="fn-keycap">F5</span>
+        <span class="fn-label">РЕЗУЛЬТАТЫ</span>
+      </button>
+
+      <button class="fn-btn" id="btnNew" type="button" title="Начать новую игру (F6)">
+        <span class="fn-keycap">F6</span>
+        <span class="fn-label">НАЧАЛО</span>
+      </button>
+
+      <button class="fn-btn" id="btnHelp" type="button" title="Правила, управление и демо (Esc)">
+        <span class="fn-keycap">Esc</span>
+        <span class="fn-label">СПРАВКА</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Top 10 Dialog -->
+  <div class="modal-backdrop" id="modalTop" hidden>
+    <div class="retro-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar">
+        <span>Таблица рекордов (Топ-10)</span>
+        <button class="retro-close" id="closeTopBtn" type="button">✕</button>
+      </div>
+      <div class="retro-panel">
+        <div id="topSummary" style="margin-bottom: 8px; color: #ffff55;"></div>
+        <table class="top-table">
+          <tbody id="topTableBody"></tbody>
+        </table>
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="resetTopBtn" type="button">Сбросить</button>
+        <button class="retro-action-btn primary" id="okTopBtn" type="button">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Name Entry Dialog -->
+  <div class="modal-backdrop" id="modalName" hidden>
+    <div class="retro-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar">
+        <span>Новый рекорд!</span>
+      </div>
+      <div class="retro-panel">
+        <div id="namePromptScore" style="color: #2fe62f; font-weight: 700;"></div>
+        <label for="nameInput" style="display: block; margin-top: 8px;">Введите имя (до 13 символов):</label>
+        <input class="retro-input" id="nameInput" type="text" maxlength="13" placeholder="Ваше имя">
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="skipNameBtn" type="button">Отмена</button>
+        <button class="retro-action-btn primary" id="saveNameBtn" type="button">Записать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Dialog -->
+  <div class="modal-backdrop" id="modalHelp" hidden>
+    <div class="retro-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar">
+        <span>Цветные линии — Правила (1992)</span>
+        <button class="retro-close" id="closeHelpBtn" type="button">✕</button>
+      </div>
+      <div class="retro-panel">
+        <p style="margin-top: 0;">Собирайте <b>5 и более</b> шаров одного цвета в линию по горизонтали, вертикали или диагонали.</p>
+        <ul style="padding-left: 18px; margin: 8px 0;">
+          <li>После каждого хода без линии появляются 3 новых шара.</li>
+          <li>Шар катится только по свободным клеткам (без перепрыгивания).</li>
+          <li>Логика, ГСЧ и подсчёт очков (5 шаров = 10, 6 = 12, 7 = 18, 8 = 28, крест суммируется) — точная копия оригинала Gamos 1992 года.</li>
+          <li>Побейте рекорд Короля, чтобы забрать его корону!</li>
+        </ul>
+        <p style="margin-bottom: 0; color: #a8b8a8;"><b>Управление:</b> мышь / палец, или стрелки + Пробел. <b>F4</b> — переключение графики (HD-Ретро / Pixel-Art).</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="demoBtn" type="button">Демо-бот</button>
+        <button class="retro-action-btn primary" id="okHelpBtn" type="button">Играть</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

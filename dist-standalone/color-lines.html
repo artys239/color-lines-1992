@@ -1,0 +1,2829 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#b4b4b4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Цветные линии (Color Lines 1992)</title>
+
+  <style>
+:root {
+  --bevel-bg: #b4b4b4;
+  --bevel-hi: #f2f2f2;
+  --bevel-lo: #565656;
+  --bevel-deep: #242424;
+  --lcd-bg: #050a05;
+  --lcd-green: #2fe62f;
+  --lcd-red: #ff4242;
+  --lcd-dim: #7c7c7c;
+  --gold: #ffff44;
+  --ui-font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono-font: "Consolas", "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+  font-family: var(--ui-font);
+  touch-action: manipulation;
+}
+
+body.mode-pixel {
+  font-family: var(--mono-font);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background: var(--bevel-bg);
+}
+
+/* Classic 3D beveled top bar */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--bevel-bg);
+  border-top: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-lo);
+  flex-shrink: 0;
+}
+
+.lcd-frame {
+  background: var(--bevel-bg);
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+  padding: 2px;
+  min-width: 112px;
+}
+
+.lcd-screen {
+  background: var(--lcd-bg);
+  color: var(--lcd-green);
+  font-family: var(--mono-font);
+  font-weight: 700;
+  font-size: clamp(16px, 2.3vw, 22px);
+  letter-spacing: 2px;
+  text-align: right;
+  padding: 2px 10px;
+  min-height: 28px;
+  line-height: 24px;
+  text-shadow: 0 0 6px rgba(47, 230, 47, 0.45);
+}
+
+.next-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.next-title {
+  font-weight: 800;
+  font-size: clamp(13px, 2vw, 20px);
+  letter-spacing: 1.5px;
+  color: #f4f4f4;
+  text-shadow: 1px 1px 0 #3a3a3a, -1px -1px 0 #686868;
+}
+
+.preview-frame {
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+  background: #888;
+  padding: 1px;
+  display: flex;
+}
+
+#previewCanvas {
+  width: 96px;
+  height: 30px;
+  display: block;
+}
+
+/* Main black stage */
+.stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  background: #000;
+  border-top: 2px solid var(--bevel-deep);
+  border-bottom: 2px solid var(--bevel-hi);
+}
+
+#stageCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+/* Bottom control panel (7 buttons like screenshot) */
+.bottom-bar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bevel-bg);
+  border-top: 2px solid var(--bevel-hi);
+  flex-shrink: 0;
+}
+
+.fn-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.fn-keycap {
+  background: #c6c6c6;
+  color: #161616;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 12px;
+  min-width: 44px;
+  text-align: center;
+  border-top: 2px solid var(--bevel-hi);
+  border-left: 2px solid var(--bevel-hi);
+  border-right: 2px solid var(--bevel-lo);
+  border-bottom: 2px solid var(--bevel-lo);
+  box-shadow: 0 1px 0 #333;
+  transition: transform 0.05s;
+}
+
+.fn-btn:active .fn-keycap {
+  transform: translateY(1px);
+  border-top-color: var(--bevel-lo);
+  border-left-color: var(--bevel-lo);
+  border-right-color: var(--bevel-hi);
+  border-bottom-color: var(--bevel-hi);
+}
+
+.fn-label {
+  width: 100%;
+  background: #0b0d0b;
+  color: var(--lcd-dim);
+  font-family: var(--mono-font);
+  font-weight: 700;
+  font-size: clamp(10px, 1.1vw, 12px);
+  letter-spacing: 0.5px;
+  padding: 3px 4px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+}
+
+.fn-btn.is-on .fn-label {
+  color: var(--lcd-green);
+  text-shadow: 0 0 5px rgba(47, 230, 47, 0.35);
+}
+
+.fn-btn.is-accent .fn-label {
+  color: var(--lcd-red);
+  text-shadow: 0 0 5px rgba(255, 66, 66, 0.35);
+}
+
+.fn-btn.is-accent.is-pixel .fn-label {
+  color: #ff9d2e;
+}
+
+.fn-btn:hover .fn-label {
+  filter: brightness(1.2);
+}
+
+/* Modals (Top 10, Name entry, Help) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.68);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 40;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.retro-dialog {
+  width: min(440px, 100%);
+  background: var(--bevel-bg);
+  border-top: 3px solid var(--bevel-hi);
+  border-left: 3px solid var(--bevel-hi);
+  border-right: 3px solid var(--bevel-lo);
+  border-bottom: 3px solid var(--bevel-lo);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  padding: 10px;
+}
+
+.retro-titlebar {
+  background: #0b246a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 6px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.retro-close {
+  background: var(--bevel-bg);
+  color: #111;
+  border-top: 2px solid var(--bevel-hi);
+  border-left: 2px solid var(--bevel-hi);
+  border-right: 2px solid var(--bevel-lo);
+  border-bottom: 2px solid var(--bevel-lo);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 1px 7px;
+}
+
+.retro-panel {
+  background: #070b07;
+  color: #eaeaea;
+  border-top: 2px solid var(--bevel-lo);
+  border-left: 2px solid var(--bevel-lo);
+  border-right: 2px solid var(--bevel-hi);
+  border-bottom: 2px solid var(--bevel-hi);
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.top-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono-font);
+  font-size: 14px;
+}
+
+.top-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #182218;
+}
+
+.top-table tr.is-king td {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.top-table tr.is-new td {
+  color: var(--lcd-green);
+  font-weight: 700;
+}
+
+.top-table td.rank {
+  width: 32px;
+  color: #888;
+}
+
+.top-table td.score {
+  text-align: right;
+  font-weight: 700;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.retro-action-btn {
+  background: #c8c8c8;
+  color: #111;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-top: 2px solid var(--bevel-hi);
+  border-left: 2px solid var(--bevel-hi);
+  border-right: 2px solid var(--bevel-lo);
+  border-bottom: 2px solid var(--bevel-lo);
+  cursor: pointer;
+}
+
+.retro-action-btn.primary {
+  background: #d8e8c8;
+}
+
+.retro-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #0e160e;
+  color: var(--gold);
+  font-family: var(--mono-font);
+  font-size: 16px;
+  font-weight: 700;
+  border: 2px inset #666;
+  outline: none;
+  user-select: text;
+}
+
+/* Mobile / Portrait responsive rules */
+@media (max-width: 720px), (max-aspect-ratio: 11/10) {
+  .top-bar {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .lcd-frame {
+    min-width: 72px;
+  }
+
+  .lcd-screen {
+    font-size: 16px;
+    padding: 2px 6px;
+    min-height: 24px;
+    line-height: 20px;
+  }
+
+  .next-strip {
+    gap: 5px;
+  }
+
+  .next-title {
+    display: none;
+  }
+
+  #previewCanvas {
+    width: 84px;
+    height: 26px;
+  }
+
+  .bottom-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .fn-btn {
+    background: #c6c6c6;
+    border-top: 2px solid var(--bevel-hi);
+    border-left: 2px solid var(--bevel-hi);
+    border-right: 2px solid var(--bevel-lo);
+    border-bottom: 2px solid var(--bevel-lo);
+    padding: 4px 3px;
+    gap: 2px;
+  }
+
+  .fn-keycap {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+    font-size: 10px;
+    color: #444;
+    min-width: 0;
+  }
+
+  .fn-label {
+    font-size: 11px;
+    padding: 3px 2px;
+  }
+
+  .fn-btn:last-child {
+    grid-column: span 2;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="lcd-frame" title="Рекорд Короля">
+        <div class="lcd-screen" id="kingScore">100</div>
+      </div>
+
+      <div class="next-strip">
+        <span class="next-title">НОВЫЕ</span>
+        <div class="preview-frame">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+        <span class="next-title">ЦВЕТА</span>
+      </div>
+
+      <div class="lcd-frame" title="Ваш счёт">
+        <div class="lcd-screen" id="playerScore">0</div>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="stageCanvas"></canvas>
+    </main>
+
+    <footer class="bottom-bar">
+      <button class="fn-btn is-on" id="btnPath" type="button" title="Показ пути и доступных клеток (F1)">
+        <span class="fn-keycap">F1</span>
+        <span class="fn-label">ПУТЬ</span>
+      </button>
+
+      <button class="fn-btn is-on" id="btnSound" type="button" title="Включить или выключить звук (F2)">
+        <span class="fn-keycap">F2</span>
+        <span class="fn-label">ЗВУК</span>
+      </button>
+
+      <button class="fn-btn is-on" id="btnHint" type="button" title="Показывать следующие 3 шара (F3)">
+        <span class="fn-keycap">F3</span>
+        <span class="fn-label">ПОДСКАЗКА</span>
+      </button>
+
+      <button class="fn-btn is-accent" id="btnGfx" type="button" title="Переключить стиль графики HD / Pixel-Art (F4)">
+        <span class="fn-keycap">F4</span>
+        <span class="fn-label" id="gfxLabel">HD-РЕТРО</span>
+      </button>
+
+      <button class="fn-btn" id="btnTop" type="button" title="Таблица рекордов Топ-10 (F5)">
+        <span class="fn-keycap">F5</span>
+        <span class="fn-label">РЕЗУЛЬТАТЫ</span>
+      </button>
+
+      <button class="fn-btn" id="btnNew" type="button" title="Начать новую игру (F6)">
+        <span class="fn-keycap">F6</span>
+        <span class="fn-label">НАЧАЛО</span>
+      </button>
+
+      <button class="fn-btn" id="btnHelp" type="button" title="Правила, управление и демо (Esc)">
+        <span class="fn-keycap">Esc</span>
+        <span class="fn-label">СПРАВКА</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Top 10 Dialog -->
+  <div class="modal-backdrop" id="modalTop" hidden>
+    <div class="retro-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar">
+        <span>Таблица рекордов (Топ-10)</span>
+        <button class="retro-close" id="closeTopBtn" type="button">✕</button>
+      </div>
+      <div class="retro-panel">
+        <div id="topSummary" style="margin-bottom: 8px; color: #ffff55;"></div>
+        <table class="top-table">
+          <tbody id="topTableBody"></tbody>
+        </table>
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="resetTopBtn" type="button">Сбросить</button>
+        <button class="retro-action-btn primary" id="okTopBtn" type="button">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Name Entry Dialog -->
+  <div class="modal-backdrop" id="modalName" hidden>
+    <div class="retro-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar">
+        <span>Новый рекорд!</span>
+      </div>
+      <div class="retro-panel">
+        <div id="namePromptScore" style="color: #2fe62f; font-weight: 700;"></div>
+        <label for="nameInput" style="display: block; margin-top: 8px;">Введите имя (до 13 символов):</label>
+        <input class="retro-input" id="nameInput" type="text" maxlength="13" placeholder="Ваше имя">
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="skipNameBtn" type="button">Отмена</button>
+        <button class="retro-action-btn primary" id="saveNameBtn" type="button">Записать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Dialog -->
+  <div class="modal-backdrop" id="modalHelp" hidden>
+    <div class="retro-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar">
+        <span>Цветные линии — Правила (1992)</span>
+        <button class="retro-close" id="closeHelpBtn" type="button">✕</button>
+      </div>
+      <div class="retro-panel">
+        <p style="margin-top: 0;">Собирайте <b>5 и более</b> шаров одного цвета в линию по горизонтали, вертикали или диагонали.</p>
+        <ul style="padding-left: 18px; margin: 8px 0;">
+          <li>После каждого хода без линии появляются 3 новых шара.</li>
+          <li>Шар катится только по свободным клеткам (без перепрыгивания).</li>
+          <li>Логика, ГСЧ и подсчёт очков (5 шаров = 10, 6 = 12, 7 = 18, 8 = 28, крест суммируется) — точная копия оригинала Gamos 1992 года.</li>
+          <li>Побейте рекорд Короля, чтобы забрать его корону!</li>
+        </ul>
+        <p style="margin-bottom: 0; color: #a8b8a8;"><b>Управление:</b> мышь / палец, или стрелки + Пробел. <b>F4</b> — переключение графики (HD-Ретро / Pixel-Art).</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="demoBtn" type="button">Демо-бот</button>
+        <button class="retro-action-btn primary" id="okHelpBtn" type="button">Играть</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(() => {
+'use strict';
+// --- core/real48.js ---
+/*
+ * Turbo Pascal 6-byte Real (Real48) arithmetic, ported bit-for-bit from:
+ * rembish/color-lines-game (core/ln_real48.c), BSD 3-Clause License.
+ */
+
+const AL = (r) => r.ax & 0xff;
+const AH = (r) => (r.ax >> 8) & 0xff;
+const SET_AL = (r, v) => { r.ax = (r.ax & 0xff00) | (v & 0xff); };
+const SET_AH = (r, v) => { r.ax = (r.ax & 0x00ff) | ((v & 0xff) << 8); };
+const CL = (r) => r.cx & 0xff;
+const CH = (r) => (r.cx >> 8) & 0xff;
+const SET_CL = (r, v) => { r.cx = (r.cx & 0xff00) | (v & 0xff); };
+const SET_CH = (r, v) => { r.cx = (r.cx & 0x00ff) | ((v & 0xff) << 8); };
+const BL = (r) => r.bx & 0xff;
+const BH = (r) => (r.bx >> 8) & 0xff;
+const DL = (r) => r.dx & 0xff;
+const DH = (r) => (r.dx >> 8) & 0xff;
+
+function pack(r) {
+  return [
+    r.ax & 0xff, (r.ax >> 8) & 0xff,
+    r.bx & 0xff, (r.bx >> 8) & 0xff,
+    r.dx & 0xff, (r.dx >> 8) & 0xff,
+  ];
+}
+
+function makeRegs(a, b) {
+  return {
+    ax: (a[0] | (a[1] << 8)) & 0xffff,
+    bx: (a[2] | (a[3] << 8)) & 0xffff,
+    dx: (a[4] | (a[5] << 8)) & 0xffff,
+    cx: (b[0] | (b[1] << 8)) & 0xffff,
+    si: (b[2] | (b[3] << 8)) & 0xffff,
+    di: (b[4] | (b[5] << 8)) & 0xffff,
+    bp: 0,
+    cf: 0,
+  };
+}
+
+function shr_dxbxah(r) {
+  const c = r.dx & 1;
+  r.dx = (r.dx >>> 1) & 0xffff;
+  const c2 = r.bx & 1;
+  r.bx = ((r.bx >>> 1) | (c << 15)) & 0xffff;
+  const ah = AH(r);
+  r.cf = ah & 1;
+  SET_AH(r, (ah >>> 1) | (c2 << 7));
+}
+
+function rcr_dxbxah(r) {
+  const c = r.cf ? 1 : 0;
+  const c1 = r.dx & 1;
+  r.dx = ((r.dx >>> 1) | (c << 15)) & 0xffff;
+  const c2 = r.bx & 1;
+  r.bx = ((r.bx >>> 1) | (c1 << 15)) & 0xffff;
+  const ah = AH(r);
+  r.cf = ah & 1;
+  SET_AH(r, (ah >>> 1) | (c2 << 7));
+}
+
+function rcl_ahbxdx(r) {
+  const c = r.cf ? 1 : 0;
+  const ah = AH(r);
+  const c1 = (ah >>> 7) & 1;
+  SET_AH(r, (ah << 1) | c);
+  const c2 = (r.bx >>> 15) & 1;
+  r.bx = ((r.bx << 1) | c1) & 0xffff;
+  r.cf = (r.dx >>> 15) & 1;
+  r.dx = ((r.dx << 1) | c2) & 0xffff;
+}
+
+function add40(r) {
+  const s = AH(r) + CH(r);
+  SET_AH(r, s);
+  const t = r.bx + r.si + (s >>> 8);
+  r.bx = t & 0xffff;
+  const u = r.dx + r.di + (t >>> 16);
+  r.dx = u & 0xffff;
+  r.cf = (u >>> 16) & 1;
+}
+
+function sub40(r) {
+  const s = AH(r) - CH(r);
+  SET_AH(r, s);
+  const t = r.bx - r.si - (s < 0 ? 1 : 0);
+  r.bx = t & 0xffff;
+  const u = r.dx - r.di - (t < 0 ? 1 : 0);
+  r.dx = u & 0xffff;
+  r.cf = u < 0 ? 1 : 0;
+}
+
+function addRegs(r) {
+  if (CL(r) === 0) return;
+  if (AL(r) === 0) {
+    r.ax = r.cx; r.bx = r.si; r.dx = r.di;
+    return;
+  }
+  if (AL(r) > CL(r)) {
+    let t;
+    t = r.ax; r.ax = r.cx; r.cx = t;
+    t = r.bx; r.bx = r.si; r.si = t;
+    t = r.dx; r.dx = r.di; r.di = t;
+  }
+  const diff = (CL(r) - AL(r)) & 0xff;
+  if (diff >= 0x28) {
+    r.ax = r.cx; r.bx = r.si; r.dx = r.di;
+    return;
+  }
+  SET_AL(r, CL(r));
+  SET_CL(r, diff);
+  const saved_bp = r.bp;
+  const differ = ((r.di ^ r.dx) & 0x8000) !== 0;
+  r.bp = r.di;
+  r.dx = (r.dx | 0x8000) & 0xffff;
+  r.di = (r.di | 0x8000) & 0xffff;
+  while (CL(r) >= 0x10) {
+    SET_AH(r, BH(r));
+    r.bx = r.dx;
+    r.dx = 0;
+    SET_CL(r, CL(r) - 0x10);
+  }
+  if (CL(r) >= 8) {
+    SET_AH(r, BL(r));
+    r.bx = (BH(r) | (DL(r) << 8)) & 0xffff;
+    r.dx = DH(r);
+    SET_CL(r, CL(r) - 8);
+  }
+  for (let n = CL(r); n > 0; n--) shr_dxbxah(r);
+  if (!differ) {
+    add40(r);
+    if (r.cf) {
+      rcr_dxbxah(r);
+      SET_AL(r, AL(r) + 1);
+    }
+  } else {
+    const c = CH(r);
+    SET_CH(r, AH(r));
+    SET_AH(r, c);
+    let t = r.si; r.si = r.bx; r.bx = t;
+    t = r.di; r.di = r.dx; r.dx = t;
+    sub40(r);
+    if (r.cf) {
+      r.bp = (r.bp ^ 0x8000) & 0xffff;
+      SET_AH(r, (~AH(r)) & 0xff);
+      r.bx = (~r.bx) & 0xffff;
+      r.dx = (~r.dx) & 0xffff;
+      const s = AH(r) + 1;
+      SET_AH(r, s);
+      const u = r.bx + (s >>> 8);
+      r.bx = u & 0xffff;
+      r.dx = (r.dx + (u >>> 16)) & 0xffff;
+    }
+    let zero = 0;
+    for (let n = 5; DH(r) === 0;) {
+      r.dx = ((DL(r) << 8) | BH(r)) & 0xffff;
+      r.bx = ((BL(r) << 8) | AH(r)) & 0xffff;
+      SET_AH(r, 0);
+      if (AL(r) <= 8) {
+        zero = 1;
+        break;
+      }
+      SET_AL(r, AL(r) - 8);
+      if (--n === 0) {
+        zero = 1;
+        break;
+      }
+    }
+    while (!zero && !(DH(r) & 0x80)) {
+      r.cf = 0;
+      rcl_ahbxdx(r);
+      SET_AL(r, AL(r) - 1);
+      if (AL(r) === 0) zero = 1;
+    }
+    if (zero) {
+      r.ax = r.bx = r.dx = 0;
+      r.bp = saved_bp;
+      return;
+    }
+  }
+  r.dx = ((r.dx & 0x7fff) ^ (r.bp & 0x8000)) & 0xffff;
+  r.bp = saved_bp;
+}
+
+function exponent(r, carry) {
+  const al = AL(r) + 0x80;
+  SET_AL(r, al);
+  if (!carry) {
+    if (!(al >>> 8)) {
+      r.ax = r.bx = r.dx = 0;
+      return 0;
+    }
+  }
+  const sign = (~((r.di >>> 8) ^ DH(r))) & 0x80;
+  SET_CL(r, sign);
+  r.di = (r.di | 0x8000) & 0xffff;
+  r.dx = (r.dx | 0x8000) & 0xffff;
+  return 1;
+}
+
+function mulRegs(r) {
+  if (CL(r) === 0) {
+    r.ax = r.bx = r.dx = 0;
+    return;
+  }
+  if (AL(r) === 0) return;
+  const e = AL(r) + CL(r);
+  SET_AL(r, e);
+  if (!exponent(r, e >>> 8)) return;
+  const stack = [
+    CL(r), CH(r),
+    r.si & 0xff, (r.si >>> 8) & 0xff,
+    r.di & 0xff, (r.di >>> 8) & 0xff,
+    AL(r), AH(r),
+  ];
+  SET_CH(r, AH(r));
+  r.si = r.bx;
+  r.di = r.dx;
+  SET_AH(r, 0);
+  r.bx = r.dx = 0;
+  r.cf = 0;
+  for (let k = 1; k <= 5; k++) {
+    let m = stack[k];
+    if (m === 0) {
+      SET_AH(r, BL(r));
+      r.bx = (BH(r) | (DL(r) << 8)) & 0xffff;
+      r.dx = DH(r);
+      continue;
+    }
+    r.cf = 0;
+    for (let n = 0; n < 8; n++) {
+      const bit = m & 1;
+      m = (m >>> 1) | ((r.cf ? 1 : 0) << 7);
+      r.cf = bit;
+      if (bit) add40(r);
+      rcr_dxbxah(r);
+    }
+    SET_CL(r, r.cf);
+  }
+  SET_AL(r, stack[6]);
+  if (!(DH(r) & 0x80)) {
+    r.cf = CL(r) & 1;
+    rcl_ahbxdx(r);
+    if (AL(r)) SET_AL(r, AL(r) - 1);
+  }
+  r.dx = (r.dx ^ ((stack[0] << 8) & 0xffff)) & 0xffff;
+  if (AL(r) === 0) r.ax = r.bx = r.dx = 0;
+}
+
+function cmp40(r) {
+  if (r.dx !== r.di) return r.dx < r.di;
+  if (r.bx !== r.si) return r.bx < r.si;
+  return AH(r) < CH(r);
+}
+
+function divideRegs(r) {
+  if (AL(r) === 0) return;
+  const borrow = AL(r) < CL(r);
+  SET_AL(r, AL(r) - CL(r));
+  if (!exponent(r, borrow ? 0 : 1)) return;
+  const mem = [AL(r), AH(r), 0, 0, 0, 0];
+  const sign = CL(r);
+  let al = AL(r);
+  let bp = 5;
+  let cl = 8;
+
+  let state = 'compare';
+  while (state !== 'done') {
+    if (state === 'compare') {
+      if (cmp40(r)) r.cf = 1;
+      else {
+        sub40(r);
+        r.cf = 0;
+      }
+      r.cf = r.cf ? 0 : 1;
+      state = 'quotient_bit';
+    } else if (state === 'quotient_bit') {
+      al = ((al << 1) | (r.cf ? 1 : 0)) & 0xff;
+      if (--cl === 0) state = 'store';
+      else state = 'shift';
+    } else if (state === 'shift') {
+      r.cf = 0;
+      rcl_ahbxdx(r);
+      if (!r.cf) state = 'compare';
+      else {
+        sub40(r);
+        r.cf = 1;
+        state = 'quotient_bit';
+      }
+    } else if (state === 'store') {
+      mem[bp] = al;
+      cl = 8;
+      if (--bp !== 0) state = 'shift';
+      else state = 'done';
+    }
+  }
+
+  r.cf = 0;
+  rcl_ahbxdx(r);
+  const extra = r.cf ? 1 : (!cmp40(r) ? 1 : 0);
+  r.ax = (mem[0] | (mem[1] << 8)) & 0xffff;
+  r.bx = (mem[2] | (mem[3] << 8)) & 0xffff;
+  r.dx = (mem[4] | (mem[5] << 8)) & 0xffff;
+  if (DH(r) & 0x80) {
+    SET_AL(r, AL(r) + 1);
+  } else {
+    r.cf = extra;
+    rcl_ahbxdx(r);
+  }
+  r.dx = (r.dx ^ ((sign << 8) & 0xffff)) & 0xffff;
+  if (AL(r) === 0) r.ax = r.bx = r.dx = 0;
+}
+function realAdd(a, b) {
+  const r = makeRegs(a, b);
+  addRegs(r);
+  return pack(r);
+}
+function realSub(a, b) {
+  const r = makeRegs(a, b);
+  r.di = (r.di ^ 0x8000) & 0xffff;
+  addRegs(r);
+  return pack(r);
+}
+function realMul(a, b) {
+  const r = makeRegs(a, b);
+  mulRegs(r);
+  return pack(r);
+}
+function realDiv(a, b) {
+  const r = makeRegs(a, b);
+  divideRegs(r);
+  return pack(r);
+}
+function realCmp(a, b) {
+  const r = makeRegs(a, b);
+  if ((r.dx ^ r.di) & 0x8000) return (r.dx & 0x8000) ? -1 : 1;
+  let c;
+  if (AL(r) !== CL(r)) c = AL(r) < CL(r) ? -1 : 1;
+  else if (AL(r) !== 0 && r.dx !== r.di) c = r.dx < r.di ? -1 : 1;
+  else if (AL(r) !== 0 && r.bx !== r.si) c = r.bx < r.si ? -1 : 1;
+  else if (AL(r) !== 0 && AH(r) !== CH(r)) c = AH(r) < CH(r) ? -1 : 1;
+  else c = 0;
+  return (r.dx & 0x8000) ? -c : c;
+}
+function realFromLong(v) {
+  v = v | 0;
+  const r = { ax: v & 0xffff, bx: 0, cx: 0, dx: (v >>> 16) & 0xffff, si: 0, di: 0, bp: 0, cf: 0 };
+  if (!(r.ax | r.dx)) return pack(r);
+  const negative = (r.dx & 0x8000) !== 0;
+  if (negative) {
+    const u = (-v) >>> 0;
+    r.ax = u & 0xffff;
+    r.dx = (u >>> 16) & 0xffff;
+  }
+  r.bx = r.ax;
+  r.ax = 0xa0;
+  if (r.dx === 0) {
+    r.dx = r.bx;
+    r.bx = 0;
+    r.ax = 0x90;
+    if (DH(r) === 0) {
+      r.dx = (r.dx << 8) & 0xffff;
+      r.ax = 0x88;
+    }
+  }
+  while (!(r.dx & 0x8000)) {
+    SET_AL(r, AL(r) - 1);
+    const c = (r.bx >>> 15) & 1;
+    r.bx = (r.bx << 1) & 0xffff;
+    r.dx = ((r.dx << 1) | c) & 0xffff;
+  }
+  if (!negative) r.dx &= 0x7fff;
+  return pack(r);
+}
+
+function toLong(a, round) {
+  const lo = a[0] | (a[1] << 8);
+  const mid = a[2] | (a[3] << 8);
+  let dx = a[4] | (a[5] << 8);
+  let ax = mid;
+  const e = lo & 0xff;
+  if (e > 0x9f) return 0;
+  let cl = 0x9f - e;
+  if (cl > 0x1f) return 0;
+  cl++;
+  const negative = (dx & 0x8000) !== 0;
+  dx = (dx | 0x8000) & 0xffff;
+  if (cl >= 0x11) {
+    ax = dx;
+    dx = 0;
+    cl -= 16;
+  }
+  if (cl >= 9) {
+    ax = ((ax >>> 8) | ((dx & 0xff) << 8)) & 0xffff;
+    dx = dx >>> 8;
+    cl -= 8;
+  }
+  let carry = 0;
+  for (; cl > 0; cl--) {
+    carry = ax & 1;
+    ax = ((ax >>> 1) | ((dx & 1) << 15)) & 0xffff;
+    dx = dx >>> 1;
+  }
+  let v = ((dx << 16) | ax) >>> 0;
+  if (carry && round) v = (v + 1) >>> 0;
+  return negative ? (-(v | 0)) | 0 : (v | 0);
+}
+const realRound = (a) => toLong(a, 1);
+const realTrunc = (a) => toLong(a, 0);
+const realConst = (cx, si, di) => [
+  cx & 0xff, (cx >> 8) & 0xff,
+  si & 0xff, (si >> 8) & 0xff,
+  di & 0xff, (di >> 8) & 0xff,
+];
+
+// --- core/lines-core.js ---
+/*
+ * Color Lines (1992, Gamos) exact game logic, ported from:
+ * rembish/color-lines-game (core/ln_core.c), BSD 3-Clause License.
+ */
+const LN_SIZE = 9;
+const LN_COLOURS = 7;
+function lnRandom(g, n) {
+  g.seed = (Math.imul(g.seed, 0x08088405) + 1) >>> 0;
+  return n ? ((g.seed >>> 16) % n) : 0;
+}
+
+function nextColours(g) {
+  g.nextCount = g.freeCells < 3 ? g.freeCells : 3;
+  for (let i = 1; i <= g.nextCount; i++) {
+    g.colour = lnRandom(g, 7) + 1;
+    g.next[i] = g.colour;
+  }
+}
+
+function freePosition(g) {
+  let k = lnRandom(g, 80);
+  for (;;) {
+    g.lastX = (k % 9) + 1;
+    g.lastY = Math.floor(k / 9) + 1;
+    if (!g.board[g.lastX][g.lastY]) break;
+    if (++k === 81) k = 0;
+  }
+}
+
+function put(g) {
+  g.board[g.lastX][g.lastY] = g.colour;
+  g.balls++;
+  g.freeCells--;
+}
+
+function placeNext(g, i) {
+  freePosition(g);
+  g.colour = g.next[i];
+  put(g);
+}
+
+function placeRandom(g) {
+  freePosition(g);
+  g.colour = lnRandom(g, 7) + 1;
+  put(g);
+}
+
+function checkLines(g, x, y) {
+  const cx = [];
+  const cy = [];
+  g.lineCount = 0;
+  for (let d = 0; d < 4; d++) {
+    const lx = new Int32Array(LN_SIZE + 1);
+    const ly = new Int32Array(LN_SIZE + 1);
+    const c = new Int32Array(LN_SIZE + 1);
+    for (let k = 1; k <= LN_SIZE; k++) {
+      if (d === 0) {
+        lx[k] = k; ly[k] = y;
+      } else if (d === 1) {
+        lx[k] = x; ly[k] = k;
+      } else if (d === 2) {
+        lx[k] = k; ly[k] = x + y - k;
+      } else {
+        lx[k] = k; ly[k] = k + (y - x);
+      }
+      c[k] = (ly[k] >= 1 && ly[k] <= LN_SIZE) ? g.board[lx[k]][ly[k]] : 0;
+    }
+    let run = 0;
+    for (let k = 1; k <= LN_SIZE + 1; k++) {
+      if (k <= LN_SIZE && c[k] === g.colour) {
+        cx[g.lineCount + run] = lx[k];
+        cy[g.lineCount + run] = ly[k];
+        run++;
+      } else {
+        if (run > 4) g.lineCount += run;
+        run = 0;
+      }
+    }
+  }
+  for (let i = 0; i < g.lineCount; i++) {
+    if (g.board[cx[i]][cy[i]]) {
+      g.board[cx[i]][cy[i]] = 0;
+      g.freeCells++;
+    }
+  }
+}
+function createGame(seed) {
+  const g = {
+    seed: seed >>> 0,
+    board: Array.from({ length: LN_SIZE + 1 }, () => new Int16Array(LN_SIZE + 1)),
+    freeCells: 81,
+    balls: 0,
+    score: 0,
+    next: [0, 0, 0, 0],
+    nextCount: 0,
+    colour: 0,
+    lastX: 0,
+    lastY: 0,
+    lineCount: 0,
+  };
+  nextColours(g);
+  do {
+    placeRandom(g);
+    checkLines(g, g.lastX, g.lastY);
+  } while (g.freeCells !== 76);
+  return g;
+}
+function cloneGame(g) {
+  return {
+    ...g,
+    board: g.board.map((col) => new Int16Array(col)),
+    next: [...g.next],
+  };
+}
+const lnGameOver = (g) => g.freeCells === 0;
+
+const DX = [0, 0, -1, 1];
+const DY = [-1, 1, 0, 0];
+function lnReachable(g, fx, fy, tx, ty) {
+  if (fx < 1 || fx > 9 || fy < 1 || fy > 9 || tx < 1 || tx > 9 || ty < 1 || ty > 9) return false;
+  if (!g.board[fx][fy] || g.board[tx][ty]) return false;
+  const seen = Array.from({ length: LN_SIZE + 2 }, () => new Uint8Array(LN_SIZE + 2));
+  const qx = new Int8Array(81);
+  const qy = new Int8Array(81);
+  let head = 0;
+  let tail = 0;
+  qx[tail] = fx; qy[tail++] = fy;
+  seen[fx][fy] = 1;
+  while (head < tail) {
+    const x = qx[head];
+    const y = qy[head++];
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DX[d];
+      const ny = y + DY[d];
+      if (nx < 1 || nx > 9 || ny < 1 || ny > 9 || seen[nx][ny] || g.board[nx][ny]) continue;
+      if (nx === tx && ny === ty) return true;
+      seen[nx][ny] = 1;
+      qx[tail] = nx; qy[tail++] = ny;
+    }
+  }
+  return false;
+}
+function lnFindPath(g, fx, fy, tx, ty) {
+  if (!lnReachable(g, fx, fy, tx, ty)) return null;
+  const px = Array.from({ length: 10 }, () => new Int8Array(10));
+  const py = Array.from({ length: 10 }, () => new Int8Array(10));
+  const seen = Array.from({ length: 10 }, () => new Uint8Array(10));
+  const qx = new Int8Array(81);
+  const qy = new Int8Array(81);
+  let h = 0;
+  let t = 0;
+  qx[t] = fx; qy[t++] = fy;
+  seen[fx][fy] = 1;
+  while (h < t) {
+    const x = qx[h];
+    const y = qy[h++];
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DX[d];
+      const ny = y + DY[d];
+      if (nx < 1 || nx > 9 || ny < 1 || ny > 9 || seen[nx][ny] || g.board[nx][ny]) continue;
+      seen[nx][ny] = 1;
+      px[nx][ny] = x;
+      py[nx][ny] = y;
+      qx[t] = nx; qy[t++] = ny;
+      if (nx === tx && ny === ty) { h = t; break; }
+    }
+  }
+  const rev = [];
+  let x = tx;
+  let y = ty;
+  while (!(x === fx && y === fy) && rev.length < 81) {
+    rev.push([x, y]);
+    const ox = px[x][y];
+    y = py[x][y];
+    x = ox;
+  }
+  rev.push([fx, fy]);
+  return rev.reverse();
+}
+
+const C_HUNDREDTH = realConst(0x717a, 0x0a3d, 0x23d7);
+const C_DAY_SECS = realConst(0x0091, 0, 0x28c0);
+const C_6000 = realConst(0x008d, 0, 0x3b80);
+const C_02 = realConst(0xcd7e, 0xcccc, 0x4ccc);
+const C_2 = realConst(0x0082, 0, 0);
+const C_0 = realConst(0, 0, 0);
+
+function secondsOf(t) {
+  const whole = ((t.hour * 3600) + (t.minute * 60) + t.second) & 0xffff;
+  const hundredths = realMul(realFromLong(t.hundredths), C_HUNDREDTH);
+  return realAdd(realFromLong(whole), hundredths);
+}
+
+function elapsed(t0, t1) {
+  const b = secondsOf(t0);
+  const a = secondsOf(t1);
+  if (realCmp(a, b) < 0) return realAdd(realSub(a, b), C_DAY_SECS);
+  return realSub(a, b);
+}
+function lnPoints(count, t0, t1) {
+  const q = realDiv(elapsed(t0, t1), C_6000);
+  const r = realMul(q, C_02);
+  let f = realSub(C_2, r);
+  if (realCmp(f, C_0) < 0) f = C_0;
+  const k = (((count - 5) * (count - 5)) + 5) & 0xffff;
+  const kSigned = k >= 0x8000 ? k - 0x10000 : k;
+  return realRound(realMul(realFromLong(kSigned), f));
+}
+function lnMove(g, fx, fy, tx, ty, t0, t1) {
+  if (!lnReachable(g, fx, fy, tx, ty)) return false;
+  g.colour = g.board[fx][fy];
+  g.board[fx][fy] = 0;
+  g.board[tx][ty] = g.colour;
+  checkLines(g, tx, ty);
+  if (g.lineCount < 5) {
+    const n = g.nextCount;
+    for (let i = 1; i <= n; i++) {
+      if (g.freeCells !== 0) placeNext(g, i);
+      checkLines(g, g.lastX, g.lastY);
+    }
+    nextColours(g);
+  } else {
+    g.score = (g.score + lnPoints(g.lineCount, t0, t1)) & 0xffff;
+  }
+  return true;
+}
+function clockOfHundredths(c) {
+  const day = 24 * 360000;
+  c = ((c % day) + day) % day;
+  return {
+    hour: Math.floor(c / 360000),
+    minute: Math.floor(c / 6000) % 60,
+    second: Math.floor(c / 100) % 60,
+    hundredths: c % 100,
+  };
+}
+function clockFromDate(d = new Date()) {
+  return {
+    hour: d.getHours(),
+    minute: d.getMinutes(),
+    second: d.getSeconds(),
+    hundredths: Math.floor(d.getMilliseconds() / 10),
+  };
+}
+
+// --- audio/sound.js ---
+/*
+ * WebAudio synthesizer for Color Lines:
+ * Supports authentic PC-Speaker square waves (Pixel mode)
+ * and softer retro synth envelopes (HD mode).
+ */
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.mode = 'hd'; // 'hd' | 'pixel'
+  }
+
+  ensureCtx() {
+    if (!this.enabled) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  tone(freq, ms, type = null, gainLevel = 0.08, delayMs = 0) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delayMs / 1000;
+    const dur = ms / 1000;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const isPixel = this.mode === 'pixel';
+    osc.type = type || (isPixel ? 'square' : 'triangle');
+    osc.frequency.setValueAtTime(freq, now);
+
+    const amp = isPixel ? gainLevel * 0.75 : gainLevel;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(amp, now + 0.005);
+    if (isPixel) {
+      gain.gain.setValueAtTime(amp, Math.max(now + 0.006, now + dur - 0.006));
+      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+    } else {
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    }
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.01);
+  }
+
+  select() {
+    if (this.mode === 'pixel') {
+      this.tone(520, 22, 'square', 0.05);
+    } else {
+      this.tone(660, 35, 'sine', 0.06);
+    }
+  }
+
+  step() {
+    if (this.mode === 'pixel') {
+      this.tone(180, 14, 'square', 0.03);
+    } else {
+      this.tone(320, 20, 'sine', 0.025);
+    }
+  }
+
+  land() {
+    if (this.mode === 'pixel') {
+      this.tone(40, 22, 'square', 0.08);
+    } else {
+      this.tone(190, 45, 'triangle', 0.07);
+    }
+  }
+
+  blocked() {
+    // Original LINES.EXE: Sound(220) for 200ms
+    this.tone(220, 200, 'square', 0.07);
+  }
+
+  vanish(count = 5) {
+    const notes = count > 5 ? [523, 659, 784, 1046] : [440, 554, 659];
+    notes.forEach((hz, i) => this.tone(hz, 75, null, 0.07, i * 55));
+  }
+
+  crown() {
+    if (this.mode === 'pixel') {
+      this.tone(1000, 45, 'square', 0.09);
+      [523, 659, 784, 1046].forEach((hz, i) => this.tone(hz, 110, 'square', 0.07, 120 + i * 95));
+    } else {
+      [523, 659, 784, 1046, 1318].forEach((hz, i) => this.tone(hz, 140, 'triangle', 0.09, i * 85));
+    }
+  }
+
+  gameOver() {
+    [392, 349, 311, 261].forEach((hz, i) => this.tone(hz, 150, null, 0.07, i * 130));
+  }
+}
+const sound = new SoundEngine();
+
+// --- render/theme.js ---
+const BALL_COLORS = [
+  null,
+  { name: 'Зелёный',   base: '#16a616', mid: '#1ed41e', light: '#8cff8c', dark: '#064806', pixel: '#00a800', pixelHi: '#55ff55', pixelDk: '#005500' },
+  { name: 'Красный',   base: '#dc1414', mid: '#f53636', light: '#ff9c9c', dark: '#5e0404', pixel: '#d81010', pixelHi: '#ff5555', pixelDk: '#7a0000' },
+  { name: 'Малиновый', base: '#d922d9', mid: '#f54cf5', light: '#ffa8ff', dark: '#5e065e', pixel: '#d820d8', pixelHi: '#ff66ff', pixelDk: '#780078' },
+  { name: 'Голубой',   base: '#14c4f0', mid: '#38dcff', light: '#b4f4ff', dark: '#045275', pixel: '#00b8f0', pixelHi: '#78ffff', pixelDk: '#005a88' },
+  { name: 'Бордовый',  base: '#9c0c0c', mid: '#c01c1c', light: '#ea6c6c', dark: '#3e0202', pixel: '#980000', pixelHi: '#d02828', pixelDk: '#480000' },
+  { name: 'Жёлтый',    base: '#f2cc12', mid: '#ffe438', light: '#ffffb8', dark: '#755400', pixel: '#f0c800', pixelHi: '#ffff55', pixelDk: '#886600' },
+  { name: 'Синий',     base: '#1c34e6', mid: '#3a58ff', light: '#9cb4ff', dark: '#081260', pixel: '#1028d8', pixelHi: '#5578ff', pixelDk: '#000878' },
+];
+const UI_COLORS = {
+  bevelBg: '#b2b2b2',
+  bevelLight: '#f0f0f0',
+  bevelDark: '#5a5a5a',
+  bevelDeep: '#2e2e2e',
+  stageBg: '#000000',
+  lcdBg: '#060c06',
+  lcdDigit: '#34e834',
+  lcdDim: '#103410',
+  goldText: '#ffff38',
+  cursorYellow: '#ffff55',
+};
+
+// --- render/art.js ---
+
+/**
+ * Draw classic 3D beveled tile cell (DOS / Windows 3.1 style).
+ */
+function drawCell(ctx, x, y, w, h, mode, opts = {}) {
+  const isPixel = mode === 'pixel';
+  const bevel = isPixel ? Math.max(2, Math.round(w * 0.08)) : Math.max(2, w * 0.085);
+
+  // Outer tile face
+  ctx.fillStyle = opts.hovered ? '#bdbdbd' : '#a8a8a8';
+  ctx.fillRect(x, y, w, h);
+
+  // Top & Left highlight
+  ctx.fillStyle = '#ececec';
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - bevel, y + bevel);
+  ctx.lineTo(x + bevel, y + bevel);
+  ctx.lineTo(x + bevel, y + h - bevel);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom & Right shadow
+  ctx.fillStyle = '#5c5c5c';
+  ctx.beginPath();
+  ctx.moveTo(x + w, y);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x + bevel, y + h - bevel);
+  ctx.lineTo(x + w - bevel, y + h - bevel);
+  ctx.lineTo(x + w - bevel, y + bevel);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner well
+  if (!isPixel) {
+    const grad = ctx.createLinearGradient(x + bevel, y + bevel, x + w - bevel, y + h - bevel);
+    grad.addColorStop(0, opts.hovered ? '#b8b8b8' : '#adadad');
+    grad.addColorStop(1, opts.hovered ? '#a4a4a4' : '#9b9b9b');
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = opts.hovered ? '#b4b4b4' : '#a4a4a4';
+  }
+  ctx.fillRect(x + bevel, y + bevel, w - bevel * 2, h - bevel * 2);
+
+  // Subtle grid border
+  ctx.strokeStyle = '#383838';
+  ctx.lineWidth = isPixel ? 1 : Math.max(1, w * 0.025);
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+
+  // Optional reachable dot / path marker
+  if (opts.pathDot) {
+    ctx.fillStyle = isPixel ? '#ffff55' : 'rgba(255, 255, 110, 0.72)';
+    const r = Math.max(2, Math.min(w, h) * 0.13);
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (opts.reachableHint) {
+    ctx.fillStyle = isPixel ? 'rgba(255,255,85,0.45)' : 'rgba(255, 255, 130, 0.25)';
+    const r = Math.max(1.5, Math.min(w, h) * 0.08);
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
+ * Draw a colored ball in either HD-retro or Pixel-Art style.
+ */
+function drawBall(ctx, colorIdx, cx, cy, rx, ry, mode, opts = {}) {
+  const col = BALL_COLORS[colorIdx];
+  if (!col) return;
+  const scale = opts.scale ?? 1;
+  const alpha = opts.alpha ?? 1;
+  const squashY = opts.squashY ?? 1;
+  const squashX = opts.squashX ?? 1;
+  const dy = opts.dy ?? 0;
+
+  if (scale <= 0.02 || alpha <= 0.02) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  if (mode === 'pixel') {
+    drawPixelBall(ctx, col, cx, cy + dy, rx * scale * squashX, ry * scale * squashY, dy);
+  } else {
+    drawHdBall(ctx, col, cx, cy + dy, rx * scale * squashX, ry * scale * squashY, dy, cx, cy);
+  }
+
+  ctx.restore();
+}
+
+function drawHdBall(ctx, col, cx, cy, rx, ry, dy, baseX, baseY) {
+  // Ground shadow
+  const shadowScale = Math.max(0.55, 1 - Math.abs(dy) / (ry * 2.5));
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(baseX + rx * 0.08, baseY + ry * 0.88, rx * 0.85 * shadowScale, ry * 0.26 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Main sphere body
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / rx);
+
+  const grad = ctx.createRadialGradient(-rx * 0.32, -rx * 0.35, rx * 0.08, 0, 0, rx * 1.05);
+  grad.addColorStop(0, col.light);
+  grad.addColorStop(0.28, col.mid);
+  grad.addColorStop(0.74, col.base);
+  grad.addColorStop(1, col.dark);
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rim highlight at bottom-right
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = Math.max(1, rx * 0.07);
+  ctx.beginPath();
+  ctx.arc(0, 0, rx * 0.94, 0.3, Math.PI * 0.85);
+  ctx.stroke();
+
+  // Glossy specular highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+  ctx.beginPath();
+  ctx.ellipse(-rx * 0.34, -rx * 0.36, rx * 0.24, rx * 0.14, -Math.PI / 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.beginPath();
+  ctx.arc(-rx * 0.38, -rx * 0.4, rx * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle dark outline
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.lineWidth = Math.max(0.8, rx * 0.05);
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawPixelBall(ctx, col, cx, cy, rx, ry, dy) {
+  // Quantized pixel steps to recreate the authentic EGA sprite look
+  const step = Math.max(1.5, Math.min(rx, ry) / 7);
+  const cols = Math.round((rx * 2) / step);
+  const rows = Math.round((ry * 2) / step);
+  const startX = Math.round(cx - (cols * step) / 2);
+  const startY = Math.round(cy - (rows * step) / 2);
+
+  // Drop shadow on cell
+  if (dy < 0) {
+    ctx.fillStyle = '#383838';
+    ctx.fillRect(Math.round(cx - rx * 0.65), Math.round(cy - dy + ry * 0.72), Math.round(rx * 1.3), Math.max(2, Math.round(step)));
+  }
+
+  for (let py = 0; py < rows; py++) {
+    for (let px = 0; px < cols; px++) {
+      const nx = ((px + 0.5) / cols) * 2 - 1;
+      const ny = ((py + 0.5) / rows) * 2 - 1;
+      const d2 = nx * nx + ny * ny;
+      if (d2 > 1.0) continue;
+
+      let fill = col.pixel;
+      const lightDist = (nx + 0.38) * (nx + 0.38) + (ny + 0.38) * (ny + 0.38);
+      if (d2 > 0.76) {
+        fill = col.pixelDk;
+      } else if (lightDist < 0.07) {
+        fill = '#ffffff';
+      } else if (lightDist < 0.28) {
+        fill = ((px + py) % 2 === 0) ? col.pixelHi : col.pixel;
+      } else if (nx + ny > 0.55) {
+        fill = ((px + py) % 2 === 0) ? col.pixelDk : col.pixel;
+      }
+      ctx.fillStyle = fill;
+      ctx.fillRect(startX + px * step, startY + py * step, Math.ceil(step), Math.ceil(step));
+    }
+  }
+}
+
+/**
+ * Draw cylindrical pedestal + King or Pretender character.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {'king'|'pretender'} who
+ * @param {object} rect - { x, y, w, h } area for the character + pedestal
+ * @param {number} pedestalRatio - 0..1 height of the cylinder
+ * @param {string} mode - 'hd' | 'pixel'
+ * @param {object} state - { hasCrown, sad, bouncePhase, label }
+ */
+function drawMascotStage(ctx, who, rect, pedestalRatio, mode, state = {}) {
+  const { x, y, w, h } = rect;
+  const isPixel = mode === 'pixel';
+  const labelH = Math.max(16, h * 0.11);
+  const usableH = h - labelH;
+  const charH = Math.min(w * 0.95, usableH * 0.42);
+  const maxCylH = usableH - charH - 8;
+  const minCylH = Math.max(18, usableH * 0.11);
+  const cylH = minCylH + (maxCylH - minCylH) * Math.max(0, Math.min(1, pedestalRatio));
+
+  const cx = x + w / 2;
+  const baseBottomY = y + usableH - 4;
+  const cylTopY = baseBottomY - cylH;
+  const cylW = Math.min(w * 0.62, charH * 0.9);
+  const cylRx = cylW / 2;
+  const cylRy = Math.max(4, cylW * 0.14);
+
+  ctx.save();
+
+  // Pedestal base shadow
+  ctx.fillStyle = '#404040';
+  ctx.beginPath();
+  ctx.ellipse(cx, baseBottomY + 1, cylRx * 1.15, cylRy * 1.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cylinder body
+  if (isPixel) {
+    // Classic EGA silver dithered column
+    const left = Math.round(cx - cylRx);
+    const width = Math.round(cylW);
+    const top = Math.round(cylTopY);
+    const height = Math.round(cylH);
+    ctx.fillStyle = '#888888';
+    ctx.fillRect(left, top, width, height);
+    // Dithered highlights and shade bands
+    const band1 = Math.round(width * 0.2);
+    const band2 = Math.round(width * 0.45);
+    const band3 = Math.round(width * 0.72);
+    ctx.fillStyle = '#e8e8e8';
+    ctx.fillRect(left + band1, top, Math.max(3, band2 - band1), height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(left + band1 + 2, top, Math.max(2, Math.round(width * 0.09)), height);
+    ctx.fillStyle = '#484848';
+    ctx.fillRect(left + band3, top, width - band3, height);
+    // Pixel dither stripes
+    ctx.fillStyle = '#c4c4c4';
+    for (let py = top; py < top + height; py += 2) {
+      ctx.fillRect(left + band2 + (py % 4 === 0 ? 0 : 2), py, 2, 1);
+    }
+    ctx.strokeStyle = '#d8d8d8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(cx, top, cylRx, cylRy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#bcbcbc';
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, baseBottomY, cylRx, cylRy, 0, 0, Math.PI);
+    ctx.fillStyle = '#686868';
+    ctx.fill();
+  } else {
+    // Smooth metallic HD cylinder
+    const colGrad = ctx.createLinearGradient(cx - cylRx, cylTopY, cx + cylRx, cylTopY);
+    colGrad.addColorStop(0, '#5a5a60');
+    colGrad.addColorStop(0.22, '#dcdce2');
+    colGrad.addColorStop(0.36, '#ffffff');
+    colGrad.addColorStop(0.58, '#a0a0a8');
+    colGrad.addColorStop(0.88, '#4a4a50');
+    colGrad.addColorStop(1, '#2c2c32');
+
+    ctx.fillStyle = colGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - cylRx, cylTopY);
+    ctx.lineTo(cx - cylRx, baseBottomY);
+    ctx.ellipse(cx, baseBottomY, cylRx, cylRy, 0, Math.PI, 0, true);
+    ctx.lineTo(cx + cylRx, cylTopY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Top cap
+    const capGrad = ctx.createLinearGradient(cx - cylRx, cylTopY - cylRy, cx + cylRx, cylTopY + cylRy);
+    capGrad.addColorStop(0, '#ededf2');
+    capGrad.addColorStop(1, '#84848e');
+    ctx.fillStyle = capGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cylTopY, cylRx, cylRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d8d8e0';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Character bounce when victorious / transitioning
+  const bounceY = state.bounceOffset || 0;
+  const charCenterY = cylTopY - charH * 0.44 - bounceY;
+  drawCharacterSprite(ctx, who, cx, charCenterY, charH * 0.46, mode, state);
+
+  // Yellow caption below pedestal ("Король" / "Претендент")
+  const label = state.label || (who === 'king' ? 'Король' : 'Претендент');
+  const fontSize = Math.max(12, Math.round(Math.min(w * 0.145, labelH * 0.72)));
+  ctx.font = isPixel ? `bold ${fontSize}px "Courier New", monospace` : `700 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#000000';
+  ctx.fillText(label, cx + 1.5, y + usableH + labelH * 0.52 + 1.5);
+  ctx.fillStyle = UI_COLORS.goldText;
+  ctx.fillText(label, cx, y + usableH + labelH * 0.52);
+
+  ctx.restore();
+}
+
+function drawCharacterSprite(ctx, who, cx, cy, r, mode, state) {
+  const isKing = who === 'king';
+  const isPixel = mode === 'pixel';
+  const bodyColor = isKing ? '#d81010' : '#c018d0';
+  const bodyHi = isKing ? '#ff5050' : '#f258ff';
+  const bodyDk = isKing ? '#6c0404' : '#5e0468';
+  const capeColor = isKing ? '#b40a0a' : '#8a08a8';
+  const capeTrim = '#f4d020';
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Shoes
+  const shoeY = r * 0.92;
+  ctx.fillStyle = isKing ? '#e81818' : '#b820d0';
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = Math.max(1, r * 0.05);
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(side * r * 0.34, shoeY, r * 0.22, r * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(side * r * 0.34 - r * 0.08, shoeY - r * 0.05, r * 0.07, r * 0.04);
+    ctx.fillStyle = isKing ? '#e81818' : '#b820d0';
+  }
+
+  // Cape behind/around body
+  ctx.fillStyle = capeColor;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.72, -r * 0.1);
+  ctx.quadraticCurveTo(-r * 1.05, r * 0.5, -r * 0.78, r * 0.85);
+  ctx.lineTo(r * 0.78, r * 0.85);
+  ctx.quadraticCurveTo(r * 1.05, r * 0.5, r * 0.72, -r * 0.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = capeTrim;
+  ctx.lineWidth = Math.max(1.2, r * 0.06);
+  ctx.stroke();
+
+  // Round blob body
+  if (isPixel) {
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.1, r * 0.78, r * 0.76, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = bodyHi;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.25, -r * 0.15, r * 0.25, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const bGrad = ctx.createRadialGradient(-r * 0.26, -r * 0.24, r * 0.1, 0, r * 0.1, r * 0.88);
+    bGrad.addColorStop(0, bodyHi);
+    bGrad.addColorStop(0.55, bodyColor);
+    bGrad.addColorStop(1, bodyDk);
+    ctx.fillStyle = bGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.1, r * 0.78, r * 0.76, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ruby brooch on cape clasp
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath();
+  ctx.arc(r * 0.24, r * 0.44, r * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ff2244';
+  ctx.beginPath();
+  ctx.arc(r * 0.24, r * 0.44, r * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  const eyeY = -r * 0.12;
+  for (const side of [-1, 1]) {
+    const ex = side * r * 0.18;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(ex, eyeY, r * 0.13, r * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = Math.max(1, r * 0.04);
+    ctx.stroke();
+
+    // Pupil
+    const lookX = isKing ? (state.sad ? 0.02 : 0.04) : -0.04;
+    ctx.fillStyle = '#111111';
+    ctx.beginPath();
+    ctx.arc(ex + r * lookX, eyeY + (state.sad ? r * 0.04 : 0), r * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Nose
+  ctx.fillStyle = isKing ? '#ff3838' : '#e442f0';
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.08, r * 0.18, r * 0.11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#300';
+  ctx.lineWidth = Math.max(0.8, r * 0.03);
+  ctx.stroke();
+
+  // Mouth (smile or sad)
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = Math.max(1.2, r * 0.05);
+  ctx.beginPath();
+  if (state.sad) {
+    ctx.arc(0, r * 0.38, r * 0.18, Math.PI * 1.15, Math.PI * 1.85);
+  } else {
+    ctx.arc(0, r * 0.18, r * 0.19, 0.2, Math.PI - 0.2);
+  }
+  ctx.stroke();
+
+  // Weapon / Scepter
+  if (isKing) {
+    // Scepter in right hand
+    const sx = r * 0.92;
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = Math.max(2, r * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(sx, r * 0.82);
+    ctx.lineTo(sx, -r * 0.78);
+    ctx.stroke();
+    // Cross finial
+    ctx.beginPath();
+    ctx.moveTo(sx - r * 0.2, -r * 0.62);
+    ctx.lineTo(sx + r * 0.2, -r * 0.62);
+    ctx.stroke();
+    ctx.fillStyle = '#ff2233';
+    ctx.beginPath();
+    ctx.arc(sx, -r * 0.42, r * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+    // Hand holding scepter
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.arc(sx - r * 0.02, r * 0.22, r * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Sword in left hand (facing King)
+    const sx = -r * 0.92;
+    // Blade
+    ctx.fillStyle = '#e8eef5';
+    ctx.strokeStyle = '#707880';
+    ctx.lineWidth = Math.max(1, r * 0.04);
+    ctx.beginPath();
+    ctx.moveTo(sx - r * 0.08, r * 0.05);
+    ctx.lineTo(sx - r * 0.08, -r * 0.65);
+    ctx.lineTo(sx, -r * 0.85);
+    ctx.lineTo(sx + r * 0.08, -r * 0.65);
+    ctx.lineTo(sx + r * 0.08, r * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Gold crossguard & hilt
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(sx - r * 0.2, r * 0.02, r * 0.4, r * 0.1);
+    ctx.fillRect(sx - r * 0.05, r * 0.12, r * 0.1, r * 0.22);
+    // Hand
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.arc(sx + r * 0.02, r * 0.2, r * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Crown (either on King or transferred to Pretender)
+  if (state.hasCrown) {
+    drawCrown(ctx, 0, -r * 0.62, r * 0.48, isPixel);
+  } else if (!isKing) {
+    // Pretender's little coiled antenna / hopeful pin before winning crown
+    ctx.strokeStyle = '#d060ff';
+    ctx.lineWidth = Math.max(1.5, r * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.62);
+    ctx.lineTo(0, -r * 0.86);
+    ctx.lineTo(r * 0.14, -r * 0.86);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.1, -r * 0.94);
+    ctx.lineTo(r * 0.1, -r * 0.94);
+    ctx.moveTo(0, -r * 1.04);
+    ctx.lineTo(0, -r * 0.86);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawCrown(ctx, x, y, size, isPixel) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = isPixel ? '#f4d018' : '#ffd828';
+  ctx.strokeStyle = '#7c5200';
+  ctx.lineWidth = Math.max(1, size * 0.07);
+
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.72, 0);
+  ctx.lineTo(-size * 0.82, -size * 0.68);
+  ctx.lineTo(-size * 0.35, -size * 0.34);
+  ctx.lineTo(0, -size * 0.78);
+  ctx.lineTo(size * 0.35, -size * 0.34);
+  ctx.lineTo(size * 0.82, -size * 0.68);
+  ctx.lineTo(size * 0.72, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Jewels
+  ctx.fillStyle = '#ff1838';
+  ctx.beginPath();
+  ctx.arc(0, -size * 0.25, size * 0.13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#38d0ff';
+  ctx.beginPath();
+  ctx.arc(-size * 0.42, -size * 0.2, size * 0.08, 0, Math.PI * 2);
+  ctx.arc(size * 0.42, -size * 0.2, size * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// --- render/stage.js ---
+class StageRenderer {
+  constructor(canvas, previewCanvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.previewCanvas = previewCanvas;
+    this.previewCtx = previewCanvas.getContext('2d');
+    this.layout = {
+      mode: 'landscape',
+      boardX: 0,
+      boardY: 0,
+      cellW: 40,
+      cellH: 40,
+      boardW: 360,
+      boardH: 360,
+    };
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width));
+    const h = Math.max(220, Math.round(rect.height));
+
+    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+    }
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.cssW = w;
+    this.cssH = h;
+
+    // Preview canvas
+    const pRect = this.previewCanvas.getBoundingClientRect();
+    const pw = Math.max(84, Math.round(pRect.width));
+    const ph = Math.max(24, Math.round(pRect.height));
+    if (this.previewCanvas.width !== Math.round(pw * dpr) || this.previewCanvas.height !== Math.round(ph * dpr)) {
+      this.previewCanvas.width = Math.round(pw * dpr);
+      this.previewCanvas.height = Math.round(ph * dpr);
+    }
+    this.previewCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.previewW = pw;
+    this.previewH = ph;
+  }
+
+  computeLayout(gfxMode) {
+    const w = this.cssW;
+    const h = this.cssH;
+    const isPortrait = w < h * 1.12;
+
+    if (!isPortrait) {
+      // Classic desktop / landscape layout matching screenshot
+      const sideRatio = w < 640 ? 0.2 : 0.235;
+      const sideW = Math.floor(w * sideRatio);
+      const maxBoardW = w - sideW * 2 - 16;
+      const maxBoardH = h - 16;
+
+      // In pixel mode keep classic slightly wide 34:27 aspect, in HD near-square 1:0.92
+      const cellAspect = gfxMode === 'pixel' ? 27 / 34 : 0.94;
+      let cellW = Math.floor(maxBoardW / 9);
+      let cellH = Math.floor(cellW * cellAspect);
+      if (cellH * 9 > maxBoardH) {
+        cellH = Math.floor(maxBoardH / 9);
+        cellW = Math.floor(cellH / cellAspect);
+      }
+      const boardW = cellW * 9;
+      const boardH = cellH * 9;
+      const boardX = Math.floor((w - boardW) / 2);
+      const boardY = Math.floor((h - boardH) / 2);
+
+      this.layout = {
+        mode: 'landscape',
+        boardX,
+        boardY,
+        cellW,
+        cellH,
+        boardW,
+        boardH,
+        kingRect: { x: 4, y: Math.max(4, boardY - 8), w: boardX - 10, h: Math.min(h - 8, boardH + 16) },
+        pretenderRect: { x: boardX + boardW + 6, y: Math.max(4, boardY - 8), w: w - (boardX + boardW + 10), h: Math.min(h - 8, boardH + 16) },
+      };
+    } else {
+      // Portrait mobile layout: mascots compactly above board, 9x9 board fills width
+      const mascotBandH = Math.max(82, Math.min(130, Math.floor(h * 0.22)));
+      const availH = h - mascotBandH - 12;
+      const availW = w - 10;
+      const cell = Math.floor(Math.min(availW / 9, availH / 9));
+      const boardW = cell * 9;
+      const boardH = cell * 9;
+      const boardX = Math.floor((w - boardW) / 2);
+      const boardY = mascotBandH + Math.floor((availH - boardH) / 2) + 4;
+      const halfW = Math.floor(w * 0.44);
+
+      this.layout = {
+        mode: 'portrait',
+        boardX,
+        boardY,
+        cellW: cell,
+        cellH: cell,
+        boardW,
+        boardH,
+        kingRect: { x: 6, y: 2, w: halfW, h: mascotBandH - 2 },
+        pretenderRect: { x: w - halfW - 6, y: 2, w: halfW, h: mascotBandH - 2 },
+      };
+    }
+    return this.layout;
+  }
+
+  cellFromPoint(px, py) {
+    const { boardX, boardY, cellW, cellH, boardW, boardH } = this.layout;
+    if (px < boardX || py < boardY || px >= boardX + boardW || py >= boardY + boardH) {
+      return null;
+    }
+    const x = Math.floor((px - boardX) / cellW) + 1;
+    const y = Math.floor((py - boardY) / cellH) + 1;
+    if (x < 1 || x > 9 || y < 1 || y > 9) return null;
+    return { x, y };
+  }
+
+  render(state, now) {
+    this.resize();
+    const { gfxMode, shownBoard, realBoard, anim, sel, hoverCell, cursor, showCursor, pathSet, reachableSet, pathHint, bestScore, score, crowned, crownAnim, nextColours, nextCount, nextHint } = state;
+    const ctx = this.ctx;
+    const isPixel = gfxMode === 'pixel';
+    ctx.imageSmoothingEnabled = !isPixel;
+
+    // Black stage background
+    ctx.fillStyle = UI_COLORS.stageBg;
+    ctx.fillRect(0, 0, this.cssW, this.cssH);
+
+    const lay = this.computeLayout(gfxMode);
+
+    // Mascots (King & Pretender)
+    const targetSteps = bestScore > 0 ? Math.min(20, Math.floor((score * 20) / bestScore)) : 0;
+    const kingRatio = crowned ? Math.max(0.1, 1 - Math.min(1, (score - bestScore) / Math.max(50, bestScore)) * 0.85) : 0.92;
+    const pretenderRatio = crowned ? 0.96 : (targetSteps / 20) * 0.88;
+
+    let kingBounce = 0;
+    let pretenderBounce = 0;
+    if (crownAnim && crownAnim.active) {
+      const p = (now - crownAnim.start) / 1400;
+      if (p < 1) {
+        pretenderBounce = Math.abs(Math.sin(p * Math.PI * 3)) * 10;
+      }
+    }
+
+    drawMascotStage(ctx, 'king', lay.kingRect, kingRatio, gfxMode, {
+      hasCrown: !crowned,
+      sad: crowned,
+      bounceOffset: kingBounce,
+      label: 'Король',
+    });
+
+    drawMascotStage(ctx, 'pretender', lay.pretenderRect, pretenderRatio, gfxMode, {
+      hasCrown: crowned,
+      sad: false,
+      bounceOffset: pretenderBounce,
+      label: 'Претендент',
+    });
+
+    // Portrait divider or subtle score crown flash
+    if (lay.mode === 'portrait' && crowned) {
+      ctx.fillStyle = UI_COLORS.goldText;
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('👑', this.cssW / 2, lay.kingRect.y + lay.kingRect.h * 0.45);
+    }
+
+    // Board 3D outer frame
+    const framePad = isPixel ? 3 : 5;
+    ctx.fillStyle = '#d4d4d4';
+    ctx.fillRect(lay.boardX - framePad, lay.boardY - framePad, lay.boardW + framePad * 2, lay.boardH + framePad * 2);
+    ctx.fillStyle = '#484848';
+    ctx.fillRect(lay.boardX - 1, lay.boardY - 1, lay.boardW + 2, lay.boardH + 2);
+
+    // Draw 9x9 cells and balls
+    const activeBoard = anim.active ? shownBoard : realBoard;
+    const rx = lay.cellW * 0.37;
+    const ry = lay.cellH * 0.39;
+
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        const cx = lay.boardX + (x - 1) * lay.cellW;
+        const cy = lay.boardY + (y - 1) * lay.cellH;
+        const key = `${x},${y}`;
+        const isHover = hoverCell && hoverCell.x === x && hoverCell.y === y;
+        const isPathDot = pathHint && pathSet && pathSet.has(key);
+        const isReachable = pathHint && sel && !anim.active && reachableSet && reachableSet.has(key);
+
+        drawCell(ctx, cx, cy, lay.cellW, lay.cellH, gfxMode, {
+          hovered: isHover,
+          pathDot: isPathDot,
+          reachableHint: isReachable,
+        });
+
+        const color = activeBoard[x][y];
+        if (color > 0) {
+          let dy = 0;
+          let squashX = 1;
+          let squashY = 1;
+          let scale = 1;
+          let alpha = 1;
+
+          if (sel && sel.x === x && sel.y === y && !anim.active) {
+            if (isPixel) {
+              const bounce = [0, 1, 2, 3, 3, 2, 1, 0];
+              const step = bounce[Math.floor(now / 60) % 8];
+              dy = -(step * lay.cellH) / 18;
+              if (step === 0) { squashY = 0.88; squashX = 1.08; }
+            } else {
+              const phase = (now % 480) / 480;
+              const s = Math.sin(phase * Math.PI);
+              dy = -s * lay.cellH * 0.2;
+              if (s < 0.12) { squashY = 0.88; squashX = 1.08; }
+            }
+          }
+
+          drawBall(ctx, color, cx + lay.cellW / 2, cy + lay.cellH / 2, rx, ry, gfxMode, {
+            dy,
+            squashX,
+            squashY,
+            scale,
+            alpha,
+          });
+        }
+
+        // Vanish animation (balls present in shownBoard, absent in realBoard)
+        if (anim.type === 'vanish' && shownBoard[x][y] > 0 && realBoard[x][y] === 0) {
+          const t = anim.progress;
+          const scale = isPixel ? (t < 0.5 ? 0.65 : 0.35) : Math.max(0.05, 1 - t);
+          const alpha = isPixel ? 1 : Math.max(0, 1 - t * 0.9);
+          drawBall(ctx, shownBoard[x][y], cx + lay.cellW / 2, cy + lay.cellH / 2, rx, ry, gfxMode, {
+            scale,
+            alpha,
+          });
+        }
+
+        // Grow animation (balls absent in shownBoard, present in realBoard)
+        if (anim.type === 'grow' && shownBoard[x][y] === 0 && realBoard[x][y] > 0) {
+          const t = anim.progress;
+          let scale;
+          if (isPixel) {
+            scale = t < 0.33 ? 0.36 : t < 0.66 ? 0.66 : 1;
+          } else {
+            // Slight overshoot pop
+            scale = t < 0.8 ? (t / 0.8) * 1.06 : 1.06 - ((t - 0.8) / 0.2) * 0.06;
+          }
+          drawBall(ctx, realBoard[x][y], cx + lay.cellW / 2, cy + lay.cellH / 2, rx, ry, gfxMode, {
+            scale,
+          });
+        }
+      }
+    }
+
+    // Moving ball along BFS path
+    if (anim.type === 'move' && anim.path && anim.path.length > 0) {
+      let bx, by;
+      if (isPixel) {
+        const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+        bx = lay.boardX + (anim.path[idx][0] - 0.5) * lay.cellW;
+        by = lay.boardY + (anim.path[idx][1] - 0.5) * lay.cellH;
+      } else {
+        const totalSeg = Math.max(1, anim.path.length - 1);
+        const f = Math.min(totalSeg, anim.progress * totalSeg);
+        const idx = Math.min(totalSeg - 1, Math.floor(f));
+        const frac = f - idx;
+        const p0 = anim.path[idx];
+        const p1 = anim.path[Math.min(anim.path.length - 1, idx + 1)];
+        const gx = p0[0] + (p1[0] - p0[0]) * frac;
+        const gy = p0[1] + (p1[1] - p0[1]) * frac;
+        bx = lay.boardX + (gx - 0.5) * lay.cellW;
+        by = lay.boardY + (gy - 0.5) * lay.cellH;
+      }
+      drawBall(ctx, anim.colour, bx, by, rx, ry, gfxMode, {});
+    }
+
+    // Keyboard cursor
+    if (showCursor && cursor) {
+      ctx.strokeStyle = UI_COLORS.cursorYellow;
+      ctx.lineWidth = isPixel ? 2 : 2.5;
+      ctx.strokeRect(
+        lay.boardX + (cursor.x - 1) * lay.cellW + 2,
+        lay.boardY + (cursor.y - 1) * lay.cellH + 2,
+        lay.cellW - 4,
+        lay.cellH - 4
+      );
+    }
+
+    // Render top "Next colors" preview strip
+    this.renderPreview(gfxMode, nextColours, nextCount, nextHint);
+  }
+
+  renderPreview(gfxMode, nextColours, nextCount, nextHint) {
+    const ctx = this.previewCtx;
+    const w = this.previewW;
+    const h = this.previewH;
+    const isPixel = gfxMode === 'pixel';
+    ctx.imageSmoothingEnabled = !isPixel;
+    ctx.clearRect(0, 0, w, h);
+
+    const cellW = w / 3;
+    const cellH = h;
+    const rx = cellW * 0.25;
+    const ry = cellH * 0.28;
+
+    for (let i = 1; i <= 3; i++) {
+      const x = (i - 1) * cellW;
+      drawCell(ctx, x, 0, cellW, cellH, gfxMode, {});
+      if (nextHint && i <= nextCount && nextColours[i] > 0) {
+        drawBall(ctx, nextColours[i], x + cellW / 2, cellH / 2, rx, ry, gfxMode, {});
+      }
+    }
+  }
+}
+
+// --- store/records.js ---
+const STORAGE_KEY = 'color_lines_1992_state_v1';
+const TOP_COUNT = 10;
+function defaultTopTable() {
+  const list = [{ name: 'Король', score: 100 }];
+  for (let i = 1; i < TOP_COUNT; i++) {
+    list.push({ name: '- Пусто -', score: 0 });
+  }
+  return list;
+}
+function loadState() {
+  const defaults = {
+    top: defaultTopTable(),
+    lastName: '',
+    settings: {
+      pathHint: true,
+      sound: true,
+      nextHint: true,
+      gfxMode: 'hd', // 'hd' | 'pixel'
+    },
+    bestStats: {
+      gamesPlayed: 0,
+      crownsWon: 0,
+    },
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      top: Array.isArray(parsed.top) && parsed.top.length === TOP_COUNT ? parsed.top : defaults.top,
+      lastName: typeof parsed.lastName === 'string' ? parsed.lastName : '',
+      settings: { ...defaults.settings, ...(parsed.settings || {}) },
+      bestStats: { ...defaults.bestStats, ...(parsed.bestStats || {}) },
+    };
+  } catch {
+    return defaults;
+  }
+}
+function saveState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors in private browsing
+  }
+}
+
+/**
+ * Original Top Ten rule (re/NOTES.md):
+ * A new score goes above the first entry whose score is strictly lower
+ * (an equal score does not displace).
+ */
+function qualifiesForTop(top, score) {
+  if (score <= 0) return false;
+  return score > top[top.length - 1].score;
+}
+function insertTopScore(top, name, score) {
+  const cleanName = (name || 'Игрок').trim().slice(0, 13) || 'Игрок';
+  const next = top.map((item) => ({ ...item }));
+  let idx = next.findIndex((item) => score > item.score);
+  if (idx === -1) return { top: next, rank: -1 };
+  next.splice(idx, 0, { name: cleanName, score });
+  next.length = TOP_COUNT;
+  return { top: next, rank: idx };
+}
+
+// --- app.js ---
+
+
+
+
+const stored = loadState();
+let topTable = stored.top;
+let lastPlayerName = stored.lastName;
+let settings = stored.settings;
+
+const $ = (id) => document.getElementById(id);
+
+const stageCanvas = $('stageCanvas');
+const previewCanvas = $('previewCanvas');
+const renderer = new StageRenderer(stageCanvas, previewCanvas);
+
+const els = {
+  kingScore: $('kingScore'),
+  playerScore: $('playerScore'),
+  btnPath: $('btnPath'),
+  btnSound: $('btnSound'),
+  btnHint: $('btnHint'),
+  btnGfx: $('btnGfx'),
+  btnTop: $('btnTop'),
+  btnNew: $('btnNew'),
+  btnHelp: $('btnHelp'),
+  gfxLabel: $('gfxLabel'),
+  modalTop: $('modalTop'),
+  topTableBody: $('topTableBody'),
+  topSummary: $('topSummary'),
+  modalName: $('modalName'),
+  nameInput: $('nameInput'),
+  namePromptScore: $('namePromptScore'),
+  modalHelp: $('modalHelp'),
+};
+
+let game = null;
+let shown = null;
+let sel = null;
+let hoverCell = null;
+let cursor = { x: 5, y: 5 };
+let showCursor = false;
+let turnT0 = clockFromDate();
+let crowned = false;
+let crownAnim = { active: false, start: 0 };
+let demoMode = false;
+let demoSeed = 1;
+let lastDemoStep = 0;
+let pendingRank = -1;
+let pendingScore = 0;
+let pendingReason = 'gameover'; // 'gameover' | 'restart'
+
+let anim = {
+  active: false,
+  type: null, // 'move' | 'vanish' | 'grow'
+  start: 0,
+  duration: 0,
+  progress: 0,
+  path: null,
+  colour: 0,
+  stepBeeped: -1,
+};
+
+function persist() {
+  saveState({
+    top: topTable,
+    lastName: lastPlayerName,
+    settings,
+  });
+}
+
+function bestScore() {
+  return topTable[0]?.score ?? 100;
+}
+
+function syncUiButtons() {
+  sound.enabled = settings.sound;
+  sound.mode = settings.gfxMode;
+
+  document.body.classList.toggle('mode-pixel', settings.gfxMode === 'pixel');
+  els.btnPath.classList.toggle('is-on', settings.pathHint);
+  els.btnSound.classList.toggle('is-on', settings.sound);
+  els.btnHint.classList.toggle('is-on', settings.nextHint);
+  els.btnGfx.classList.toggle('is-pixel', settings.gfxMode === 'pixel');
+  els.gfxLabel.textContent = settings.gfxMode === 'pixel' ? 'PIXEL-ART' : 'HD-РЕТРО';
+
+  els.kingScore.textContent = String(bestScore());
+  els.playerScore.textContent = String(game ? game.score : 0);
+}
+
+function randomSeed() {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return arr[0] || 1;
+  }
+  return (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0 || 1;
+}
+
+function startNewGame(seed = randomSeed()) {
+  game = createGame(seed);
+  shown = cloneGame(game);
+  sel = null;
+  anim.active = false;
+  anim.type = null;
+  crowned = false;
+  crownAnim.active = false;
+  demoMode = false;
+  turnT0 = clockFromDate();
+  syncUiButtons();
+}
+
+function computeReachableSet() {
+  if (!sel || !settings.pathHint || anim.active) return null;
+  const set = new Set();
+  for (let y = 1; y <= 9; y++) {
+    for (let x = 1; x <= 9; x++) {
+      if (game.board[x][y] === 0 && lnReachable(game, sel.x, sel.y, x, y)) {
+        set.add(`${x},${y}`);
+      }
+    }
+  }
+  return set;
+}
+
+function computePathSet() {
+  if (!sel || !hoverCell || !settings.pathHint || anim.active) return null;
+  if (game.board[hoverCell.x][hoverCell.y] !== 0) return null;
+  const path = lnFindPath(game, sel.x, sel.y, hoverCell.x, hoverCell.y);
+  if (!path) return null;
+  return new Set(path.map(([x, y]) => `${x},${y}`));
+}
+
+function executeMove(x, y) {
+  const t1 = clockFromDate();
+  const path = lnFindPath(game, sel.x, sel.y, x, y);
+  shown = cloneGame(game);
+  const movingColour = game.board[sel.x][sel.y];
+  shown.board[sel.x][sel.y] = 0;
+
+  lnMove(game, sel.x, sel.y, x, y, turnT0, t1);
+  sel = null;
+
+  const stepMs = demoMode ? 12 : (settings.gfxMode === 'pixel' ? 30 : 26);
+  anim = {
+    active: true,
+    type: 'move',
+    start: performance.now(),
+    duration: Math.max(80, (path ? path.length : 1) * stepMs),
+    progress: 0,
+    path,
+    colour: movingColour,
+    stepBeeped: -1,
+  };
+}
+
+function tryMoveOrSelect(x, y) {
+  if (anim.active || modalOpen()) return;
+  if (demoMode) demoMode = false;
+
+  if (game.board[x][y] > 0) {
+    sel = { x, y };
+    sound.select();
+    return;
+  }
+  if (!sel) return;
+
+  if (!lnReachable(game, sel.x, sel.y, x, y)) {
+    sound.blocked();
+    return;
+  }
+
+  executeMove(x, y);
+}
+
+function finishTurnAnimation() {
+  anim.active = false;
+  anim.type = null;
+  turnT0 = clockFromDate();
+  els.playerScore.textContent = String(game.score);
+
+  if (game.score > bestScore() && !crowned) {
+    crowned = true;
+    crownAnim = { active: true, start: performance.now() };
+    sound.crown();
+  }
+
+  if (lnGameOver(game)) {
+    sound.gameOver();
+    handleGameEnded('gameover');
+  }
+}
+
+function updateAnimation(now) {
+  if (!anim.active) return;
+  const elapsed = now - anim.start;
+  anim.progress = Math.min(1, elapsed / anim.duration);
+
+  if (anim.type === 'move' && anim.path) {
+    const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+    if (idx > anim.stepBeeped && idx > 0) {
+      anim.stepBeeped = idx;
+      sound.step();
+    }
+  }
+
+  if (anim.progress < 1) return;
+
+  if (anim.type === 'move') {
+    const dest = anim.path[anim.path.length - 1];
+    shown.board[dest[0]][dest[1]] = anim.colour;
+    sound.land();
+
+    let gone = 0;
+    let grown = 0;
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        if (shown.board[x][y] > 0 && game.board[x][y] === 0) gone++;
+        if (shown.board[x][y] === 0 && game.board[x][y] > 0) grown++;
+      }
+    }
+
+    if (gone > 0) {
+      sound.vanish(gone);
+      anim = {
+        active: true,
+        type: 'vanish',
+        start: now,
+        duration: settings.gfxMode === 'pixel' ? 180 : 240,
+        progress: 0,
+        path: null,
+        colour: 0,
+        stepBeeped: -1,
+      };
+    } else if (grown > 0) {
+      anim = {
+        active: true,
+        type: 'grow',
+        start: now,
+        duration: settings.gfxMode === 'pixel' ? 270 : 260,
+        progress: 0,
+        path: null,
+        colour: 0,
+        stepBeeped: -1,
+      };
+    } else {
+      finishTurnAnimation();
+    }
+  } else if (anim.type === 'vanish') {
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        if (shown.board[x][y] > 0 && game.board[x][y] === 0) shown.board[x][y] = 0;
+      }
+    }
+    let grown = 0;
+    for (let y = 1; y <= 9; y++) {
+      for (let x = 1; x <= 9; x++) {
+        if (shown.board[x][y] === 0 && game.board[x][y] > 0) grown++;
+      }
+    }
+    if (grown > 0) {
+      anim = {
+        active: true,
+        type: 'grow',
+        start: now,
+        duration: settings.gfxMode === 'pixel' ? 270 : 260,
+        progress: 0,
+        path: null,
+        colour: 0,
+        stepBeeped: -1,
+      };
+    } else {
+      finishTurnAnimation();
+    }
+  } else if (anim.type === 'grow') {
+    finishTurnAnimation();
+  }
+}
+
+/* ---- Modals & Top Ten ---- */
+
+function modalOpen() {
+  return !els.modalTop.hidden || !els.modalName.hidden || !els.modalHelp.hidden;
+}
+
+function closeAllModals() {
+  els.modalTop.hidden = true;
+  els.modalName.hidden = true;
+  els.modalHelp.hidden = true;
+}
+
+function renderTopModal(summaryText = '') {
+  els.topTableBody.innerHTML = '';
+  topTable.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    if (i === 0) tr.classList.add('is-king');
+    if (i === pendingRank) tr.classList.add('is-new');
+    tr.innerHTML = `
+      <td class="rank">${i + 1}.</td>
+      <td>${escapeHtml(row.name)}</td>
+      <td class="score">${row.score}</td>
+    `;
+    els.topTableBody.appendChild(tr);
+  });
+  els.topSummary.textContent = summaryText || `Король: ${bestScore()} очк. | Текущая партия: ${game.score}`;
+}
+
+function openTopModal(summaryText = '') {
+  closeAllModals();
+  renderTopModal(summaryText);
+  els.modalTop.hidden = false;
+}
+
+function handleGameEnded(reason) {
+  pendingReason = reason;
+  pendingScore = game.score;
+  pendingRank = -1;
+  if (!demoMode && qualifiesForTop(topTable, game.score)) {
+    closeAllModals();
+    els.namePromptScore.textContent = `Вы набрали ${game.score} очк. и вошли в Топ-10!`;
+    els.nameInput.value = lastPlayerName || '';
+    els.modalName.hidden = false;
+    setTimeout(() => els.nameInput.focus(), 40);
+  } else if (reason === 'gameover') {
+    openTopModal(`Игра окончена! Итог: ${game.score} очк.`);
+  } else {
+    startNewGame();
+  }
+}
+
+function submitTopName() {
+  const name = els.nameInput.value.trim().slice(0, 13) || 'Игрок';
+  lastPlayerName = name;
+  const res = insertTopScore(topTable, name, pendingScore);
+  topTable = res.top;
+  pendingRank = res.rank;
+  persist();
+  syncUiButtons();
+  openTopModal(
+    pendingRank === 0
+      ? `Новый Король — ${name} (${pendingScore} очк.)!`
+      : `Результат ${pendingScore} записан на ${pendingRank + 1}-е место.`
+  );
+}
+
+/* ---- Demo Bot (for fun / preview) ---- */
+function demoRand(n) {
+  demoSeed = (Math.imul(demoSeed, 0x08088405) + 1) >>> 0;
+  return (demoSeed >>> 16) % n;
+}
+
+function stepDemo(now) {
+  if (!demoMode || anim.active || modalOpen()) return;
+  if (now - lastDemoStep < 420) return;
+  lastDemoStep = now;
+
+  const balls = [];
+  const empties = [];
+  for (let y = 1; y <= 9; y++) {
+    for (let x = 1; x <= 9; x++) {
+      if (game.board[x][y] > 0) balls.push([x, y]);
+      else empties.push([x, y]);
+    }
+  }
+  if (!balls.length || !empties.length) {
+    demoMode = false;
+    return;
+  }
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const [fx, fy] = balls[demoRand(balls.length)];
+    const [tx, ty] = empties[demoRand(empties.length)];
+    if (lnReachable(game, fx, fy, tx, ty)) {
+      sel = { x: fx, y: fy };
+      executeMove(tx, ty);
+      return;
+    }
+  }
+  demoMode = false;
+}
+
+/* ---- Actions ---- */
+function togglePath() {
+  settings.pathHint = !settings.pathHint;
+  persist();
+  syncUiButtons();
+}
+
+function toggleSound() {
+  settings.sound = !settings.sound;
+  persist();
+  syncUiButtons();
+  if (settings.sound) sound.select();
+}
+
+function toggleHint() {
+  settings.nextHint = !settings.nextHint;
+  persist();
+  syncUiButtons();
+}
+
+function toggleGfx() {
+  settings.gfxMode = settings.gfxMode === 'hd' ? 'pixel' : 'hd';
+  persist();
+  syncUiButtons();
+  if (settings.sound) sound.select();
+}
+
+function triggerRestart() {
+  if (anim.active) return;
+  if (game.score > 0 && !demoMode) {
+    handleGameEnded('restart');
+  } else {
+    pendingReason = 'gameover';
+    startNewGame();
+  }
+}
+
+function openHelp() {
+  closeAllModals();
+  els.modalHelp.hidden = false;
+}
+
+/* ---- Input Listeners ---- */
+stageCanvas.addEventListener('pointermove', (e) => {
+  const rect = stageCanvas.getBoundingClientRect();
+  hoverCell = renderer.cellFromPoint(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+stageCanvas.addEventListener('pointerleave', () => {
+  hoverCell = null;
+});
+
+stageCanvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  showCursor = false;
+  const rect = stageCanvas.getBoundingClientRect();
+  const cell = renderer.cellFromPoint(e.clientX - rect.left, e.clientY - rect.top);
+  if (cell) {
+    cursor = { ...cell };
+    tryMoveOrSelect(cell.x, cell.y);
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'F11') return;
+
+  if (!els.modalName.hidden) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitTopName();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeAllModals();
+      startNewGame();
+    }
+    return;
+  }
+
+  if (modalOpen()) {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const shouldRestart = !els.modalTop.hidden && (lnGameOver(game) || pendingReason === 'restart');
+      closeAllModals();
+      if (shouldRestart) {
+        pendingReason = 'gameover';
+        startNewGame();
+      }
+    }
+    return;
+  }
+
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'Escape'].includes(e.key)) {
+    e.preventDefault();
+  }
+
+  if (e.key === 'F1') togglePath();
+  else if (e.key === 'F2') toggleSound();
+  else if (e.key === 'F3') toggleHint();
+  else if (e.key === 'F4') toggleGfx();
+  else if (e.key === 'F5') { pendingRank = -1; openTopModal(); }
+  else if (e.key === 'F6') triggerRestart();
+  else if (e.key === 'Escape') openHelp();
+  else if (e.key === 'ArrowLeft') { showCursor = true; cursor.x = cursor.x > 1 ? cursor.x - 1 : 9; }
+  else if (e.key === 'ArrowRight') { showCursor = true; cursor.x = cursor.x < 9 ? cursor.x + 1 : 1; }
+  else if (e.key === 'ArrowUp') { showCursor = true; cursor.y = cursor.y > 1 ? cursor.y - 1 : 9; }
+  else if (e.key === 'ArrowDown') { showCursor = true; cursor.y = cursor.y < 9 ? cursor.y + 1 : 1; }
+  else if (e.key === ' ' || e.key === 'Enter') {
+    showCursor = true;
+    tryMoveOrSelect(cursor.x, cursor.y);
+  }
+});
+
+// Toolbar buttons
+els.btnPath.addEventListener('click', togglePath);
+els.btnSound.addEventListener('click', toggleSound);
+els.btnHint.addEventListener('click', toggleHint);
+els.btnGfx.addEventListener('click', toggleGfx);
+els.btnTop.addEventListener('click', () => { pendingRank = -1; openTopModal(); });
+els.btnNew.addEventListener('click', triggerRestart);
+els.btnHelp.addEventListener('click', openHelp);
+
+// Modal controls
+function closeTopModal() {
+  const shouldRestart = lnGameOver(game) || pendingReason === 'restart';
+  closeAllModals();
+  if (shouldRestart) {
+    pendingReason = 'gameover';
+    startNewGame();
+  }
+}
+$('closeTopBtn').addEventListener('click', closeTopModal);
+$('okTopBtn').addEventListener('click', closeTopModal);
+$('resetTopBtn').addEventListener('click', () => {
+  topTable = defaultTopTable();
+  pendingRank = -1;
+  persist();
+  syncUiButtons();
+  renderTopModal('Рекорды сброшены (Король: 100 очк.).');
+});
+
+$('saveNameBtn').addEventListener('click', submitTopName);
+$('skipNameBtn').addEventListener('click', () => {
+  closeAllModals();
+  startNewGame();
+});
+
+$('closeHelpBtn').addEventListener('click', closeAllModals);
+$('okHelpBtn').addEventListener('click', closeAllModals);
+$('demoBtn').addEventListener('click', () => {
+  closeAllModals();
+  startNewGame(1);
+  demoSeed = 7;
+  demoMode = true;
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+/* ---- Main loop ---- */
+function frame(now) {
+  stepDemo(now);
+  updateAnimation(now);
+  renderer.render(
+    {
+      gfxMode: settings.gfxMode,
+      shownBoard: shown.board,
+      realBoard: game.board,
+      anim,
+      sel,
+      hoverCell,
+      cursor,
+      showCursor,
+      pathSet: computePathSet(),
+      reachableSet: computeReachableSet(),
+      pathHint: settings.pathHint,
+      bestScore: bestScore(),
+      score: game.score,
+      crowned,
+      crownAnim,
+      nextColours: game.next,
+      nextCount: game.nextCount,
+      nextHint: settings.nextHint,
+    },
+    now
+  );
+  requestAnimationFrame(frame);
+}
+
+startNewGame();
+requestAnimationFrame(frame);
+
+})();
+
+  </script>
+</body>
+</html>
