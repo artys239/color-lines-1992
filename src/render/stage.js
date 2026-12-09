@@ -226,9 +226,11 @@ export class StageRenderer {
           });
         }
 
+        const animProgress = Math.max(0, Math.min(1, anim.progress || 0));
+
         // Vanish animation (balls present in shownBoard, absent in realBoard)
         if (anim.type === 'vanish' && shownBoard[x][y] > 0 && realBoard[x][y] === 0) {
-          const t = anim.progress;
+          const t = animProgress;
           const scale = isPixel ? (t < 0.5 ? 0.65 : 0.35) : Math.max(0.05, 1 - t);
           const alpha = isPixel ? 1 : Math.max(0, 1 - t * 0.9);
           drawBall(ctx, shownBoard[x][y], cx + lay.cellW / 2, cy + lay.cellH / 2, rx, ry, gfxMode, {
@@ -239,7 +241,7 @@ export class StageRenderer {
 
         // Grow animation (balls absent in shownBoard, present in realBoard)
         if (anim.type === 'grow' && shownBoard[x][y] === 0 && realBoard[x][y] > 0) {
-          const t = anim.progress;
+          const t = animProgress;
           let scale;
           if (isPixel) {
             scale = t < 0.33 ? 0.36 : t < 0.66 ? 0.66 : 1;
@@ -256,15 +258,16 @@ export class StageRenderer {
 
     // Moving ball along BFS path
     if (anim.type === 'move' && anim.path && anim.path.length > 0) {
+      const p = Math.max(0, Math.min(1, anim.progress || 0));
       let bx, by;
       if (isPixel) {
-        const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+        const idx = Math.max(0, Math.min(anim.path.length - 1, Math.floor(p * anim.path.length)));
         bx = lay.boardX + (anim.path[idx][0] - 0.5) * lay.cellW;
         by = lay.boardY + (anim.path[idx][1] - 0.5) * lay.cellH;
       } else {
         const totalSeg = Math.max(1, anim.path.length - 1);
-        const f = Math.min(totalSeg, anim.progress * totalSeg);
-        const idx = Math.min(totalSeg - 1, Math.floor(f));
+        const f = Math.max(0, Math.min(totalSeg, p * totalSeg));
+        const idx = Math.max(0, Math.min(totalSeg - 1, Math.floor(f)));
         const frac = f - idx;
         const p0 = anim.path[idx];
         const p1 = anim.path[Math.min(anim.path.length - 1, idx + 1)];

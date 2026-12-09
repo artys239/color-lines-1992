@@ -146,8 +146,14 @@ function computePathSet() {
 }
 
 function executeMove(x, y) {
-  const t1 = clockFromDate();
+  if (!sel || game.board[sel.x][sel.y] === 0) {
+    sel = null;
+    return;
+  }
   const path = lnFindPath(game, sel.x, sel.y, x, y);
+  if (!path || path.length === 0) return;
+
+  const t1 = clockFromDate();
   shown = cloneGame(game);
   const movingColour = game.board[sel.x][sel.y];
   shown.board[sel.x][sel.y] = 0;
@@ -160,7 +166,7 @@ function executeMove(x, y) {
     active: true,
     type: 'move',
     start: performance.now(),
-    duration: Math.max(80, (path ? path.length : 1) * stepMs),
+    duration: Math.max(80, path.length * stepMs),
     progress: 0,
     path,
     colour: movingColour,
@@ -207,11 +213,11 @@ function finishTurnAnimation() {
 
 function updateAnimation(now) {
   if (!anim.active) return;
-  const elapsed = now - anim.start;
-  anim.progress = Math.min(1, elapsed / anim.duration);
+  const elapsed = Math.max(0, now - anim.start);
+  anim.progress = anim.duration > 0 ? Math.max(0, Math.min(1, elapsed / anim.duration)) : 1;
 
   if (anim.type === 'move' && anim.path) {
-    const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+    const idx = Math.max(0, Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length)));
     if (idx > anim.stepBeeped && idx > 0) {
       anim.stepBeeped = idx;
       sound.step();
@@ -221,8 +227,10 @@ function updateAnimation(now) {
   if (anim.progress < 1) return;
 
   if (anim.type === 'move') {
-    const dest = anim.path[anim.path.length - 1];
-    shown.board[dest[0]][dest[1]] = anim.colour;
+    if (anim.path && anim.path.length > 0) {
+      const dest = anim.path[anim.path.length - 1];
+      shown.board[dest[0]][dest[1]] = anim.colour;
+    }
     sound.land();
 
     let gone = 0;
@@ -504,14 +512,18 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Toolbar buttons
-els.btnPath.addEventListener('click', togglePath);
-els.btnSound.addEventListener('click', toggleSound);
-els.btnHint.addEventListener('click', toggleHint);
-els.btnGfx.addEventListener('click', toggleGfx);
-els.btnTop.addEventListener('click', () => { pendingRank = -1; openTopModal(); });
-els.btnNew.addEventListener('click', triggerRestart);
-els.btnHelp.addEventListener('click', openHelp);
+// Toolbar buttons (blur after click so Space/Enter keeps controlling the board)
+const bindToolbarBtn = (btn, fn) => btn.addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  fn();
+});
+bindToolbarBtn(els.btnPath, togglePath);
+bindToolbarBtn(els.btnSound, toggleSound);
+bindToolbarBtn(els.btnHint, toggleHint);
+bindToolbarBtn(els.btnGfx, toggleGfx);
+bindToolbarBtn(els.btnTop, () => { pendingRank = -1; openTopModal(); });
+bindToolbarBtn(els.btnNew, triggerRestart);
+bindToolbarBtn(els.btnHelp, openHelp);
 
 // Modal controls
 function closeTopModal() {
@@ -553,31 +565,40 @@ function escapeHtml(s) {
 
 /* ---- Main loop ---- */
 function frame(now) {
-  stepDemo(now);
-  updateAnimation(now);
-  renderer.render(
-    {
-      gfxMode: settings.gfxMode,
-      shownBoard: shown.board,
-      realBoard: game.board,
-      anim,
-      sel,
-      hoverCell,
-      cursor,
-      showCursor,
-      pathSet: computePathSet(),
-      reachableSet: computeReachableSet(),
-      pathHint: settings.pathHint,
-      bestScore: bestScore(),
-      score: game.score,
-      crowned,
-      crownAnim,
-      nextColours: game.next,
-      nextCount: game.nextCount,
-      nextHint: settings.nextHint,
-    },
-    now
-  );
+  try {
+    stepDemo(now);
+    updateAnimation(now);
+    renderer.render(
+      {
+        gfxMode: settings.gfxMode,
+        shownBoard: shown.board,
+        realBoard: game.board,
+        anim,
+        sel,
+        hoverCell,
+        cursor,
+        showCursor,
+        pathSet: computePathSet(),
+        reachableSet: computeReachableSet(),
+        pathHint: settings.pathHint,
+        bestScore: bestScore(),
+        score: game.score,
+        crowned,
+        crownAnim,
+        nextColours: game.next,
+        nextCount: game.nextCount,
+        nextHint: settings.nextHint,
+      },
+      now
+    );
+  } catch (err) {
+    console.error('Game frame error:', err);
+    if (anim.active) {
+      anim.active = false;
+      anim.type = null;
+      shown = cloneGame(game);
+    }
+  }
   requestAnimationFrame(frame);
 }
 

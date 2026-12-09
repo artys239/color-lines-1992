@@ -25,30 +25,34 @@ class SoundEngine {
   }
 
   tone(freq, ms, type = null, gainLevel = 0.08, delayMs = 0) {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime + delayMs / 1000;
-    const dur = ms / 1000;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const isPixel = this.mode === 'pixel';
-    osc.type = type || (isPixel ? 'square' : 'triangle');
-    osc.frequency.setValueAtTime(freq, now);
+    try {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delayMs / 1000;
+      const dur = Math.max(0.015, ms / 1000);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const isPixel = this.mode === 'pixel';
+      osc.type = type || (isPixel ? 'square' : 'triangle');
+      osc.frequency.setValueAtTime(freq, now);
 
-    const amp = isPixel ? gainLevel * 0.75 : gainLevel;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(amp, now + 0.005);
-    if (isPixel) {
-      gain.gain.setValueAtTime(amp, Math.max(now + 0.006, now + dur - 0.006));
-      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
-    } else {
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      const amp = isPixel ? gainLevel * 0.75 : gainLevel;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(amp, now + 0.005);
+      if (isPixel) {
+        gain.gain.setValueAtTime(amp, Math.max(now + 0.006, now + dur - 0.006));
+        gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+      } else {
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      }
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    } catch {
+      // Never block gameplay if audio subsystem throws
     }
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + dur + 0.01);
   }
 
   select() {

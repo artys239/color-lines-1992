@@ -1248,30 +1248,34 @@ class SoundEngine {
   }
 
   tone(freq, ms, type = null, gainLevel = 0.08, delayMs = 0) {
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime + delayMs / 1000;
-    const dur = ms / 1000;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const isPixel = this.mode === 'pixel';
-    osc.type = type || (isPixel ? 'square' : 'triangle');
-    osc.frequency.setValueAtTime(freq, now);
+    try {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delayMs / 1000;
+      const dur = Math.max(0.015, ms / 1000);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const isPixel = this.mode === 'pixel';
+      osc.type = type || (isPixel ? 'square' : 'triangle');
+      osc.frequency.setValueAtTime(freq, now);
 
-    const amp = isPixel ? gainLevel * 0.75 : gainLevel;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(amp, now + 0.005);
-    if (isPixel) {
-      gain.gain.setValueAtTime(amp, Math.max(now + 0.006, now + dur - 0.006));
-      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
-    } else {
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      const amp = isPixel ? gainLevel * 0.75 : gainLevel;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(amp, now + 0.005);
+      if (isPixel) {
+        gain.gain.setValueAtTime(amp, Math.max(now + 0.006, now + dur - 0.006));
+        gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+      } else {
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      }
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    } catch {
+      // Never block gameplay if audio subsystem throws
     }
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + dur + 0.01);
   }
 
   select() {
@@ -2098,9 +2102,11 @@ class StageRenderer {
           });
         }
 
+        const animProgress = Math.max(0, Math.min(1, anim.progress || 0));
+
         // Vanish animation (balls present in shownBoard, absent in realBoard)
         if (anim.type === 'vanish' && shownBoard[x][y] > 0 && realBoard[x][y] === 0) {
-          const t = anim.progress;
+          const t = animProgress;
           const scale = isPixel ? (t < 0.5 ? 0.65 : 0.35) : Math.max(0.05, 1 - t);
           const alpha = isPixel ? 1 : Math.max(0, 1 - t * 0.9);
           drawBall(ctx, shownBoard[x][y], cx + lay.cellW / 2, cy + lay.cellH / 2, rx, ry, gfxMode, {
@@ -2111,7 +2117,7 @@ class StageRenderer {
 
         // Grow animation (balls absent in shownBoard, present in realBoard)
         if (anim.type === 'grow' && shownBoard[x][y] === 0 && realBoard[x][y] > 0) {
-          const t = anim.progress;
+          const t = animProgress;
           let scale;
           if (isPixel) {
             scale = t < 0.33 ? 0.36 : t < 0.66 ? 0.66 : 1;
@@ -2128,15 +2134,16 @@ class StageRenderer {
 
     // Moving ball along BFS path
     if (anim.type === 'move' && anim.path && anim.path.length > 0) {
+      const p = Math.max(0, Math.min(1, anim.progress || 0));
       let bx, by;
       if (isPixel) {
-        const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+        const idx = Math.max(0, Math.min(anim.path.length - 1, Math.floor(p * anim.path.length)));
         bx = lay.boardX + (anim.path[idx][0] - 0.5) * lay.cellW;
         by = lay.boardY + (anim.path[idx][1] - 0.5) * lay.cellH;
       } else {
         const totalSeg = Math.max(1, anim.path.length - 1);
-        const f = Math.min(totalSeg, anim.progress * totalSeg);
-        const idx = Math.min(totalSeg - 1, Math.floor(f));
+        const f = Math.max(0, Math.min(totalSeg, p * totalSeg));
+        const idx = Math.max(0, Math.min(totalSeg - 1, Math.floor(f)));
         const frac = f - idx;
         const p0 = anim.path[idx];
         const p1 = anim.path[Math.min(anim.path.length - 1, idx + 1)];
@@ -2387,8 +2394,14 @@ function computePathSet() {
 }
 
 function executeMove(x, y) {
-  const t1 = clockFromDate();
+  if (!sel || game.board[sel.x][sel.y] === 0) {
+    sel = null;
+    return;
+  }
   const path = lnFindPath(game, sel.x, sel.y, x, y);
+  if (!path || path.length === 0) return;
+
+  const t1 = clockFromDate();
   shown = cloneGame(game);
   const movingColour = game.board[sel.x][sel.y];
   shown.board[sel.x][sel.y] = 0;
@@ -2401,7 +2414,7 @@ function executeMove(x, y) {
     active: true,
     type: 'move',
     start: performance.now(),
-    duration: Math.max(80, (path ? path.length : 1) * stepMs),
+    duration: Math.max(80, path.length * stepMs),
     progress: 0,
     path,
     colour: movingColour,
@@ -2448,11 +2461,11 @@ function finishTurnAnimation() {
 
 function updateAnimation(now) {
   if (!anim.active) return;
-  const elapsed = now - anim.start;
-  anim.progress = Math.min(1, elapsed / anim.duration);
+  const elapsed = Math.max(0, now - anim.start);
+  anim.progress = anim.duration > 0 ? Math.max(0, Math.min(1, elapsed / anim.duration)) : 1;
 
   if (anim.type === 'move' && anim.path) {
-    const idx = Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length));
+    const idx = Math.max(0, Math.min(anim.path.length - 1, Math.floor(anim.progress * anim.path.length)));
     if (idx > anim.stepBeeped && idx > 0) {
       anim.stepBeeped = idx;
       sound.step();
@@ -2462,8 +2475,10 @@ function updateAnimation(now) {
   if (anim.progress < 1) return;
 
   if (anim.type === 'move') {
-    const dest = anim.path[anim.path.length - 1];
-    shown.board[dest[0]][dest[1]] = anim.colour;
+    if (anim.path && anim.path.length > 0) {
+      const dest = anim.path[anim.path.length - 1];
+      shown.board[dest[0]][dest[1]] = anim.colour;
+    }
     sound.land();
 
     let gone = 0;
@@ -2745,14 +2760,18 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Toolbar buttons
-els.btnPath.addEventListener('click', togglePath);
-els.btnSound.addEventListener('click', toggleSound);
-els.btnHint.addEventListener('click', toggleHint);
-els.btnGfx.addEventListener('click', toggleGfx);
-els.btnTop.addEventListener('click', () => { pendingRank = -1; openTopModal(); });
-els.btnNew.addEventListener('click', triggerRestart);
-els.btnHelp.addEventListener('click', openHelp);
+// Toolbar buttons (blur after click so Space/Enter keeps controlling the board)
+const bindToolbarBtn = (btn, fn) => btn.addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  fn();
+});
+bindToolbarBtn(els.btnPath, togglePath);
+bindToolbarBtn(els.btnSound, toggleSound);
+bindToolbarBtn(els.btnHint, toggleHint);
+bindToolbarBtn(els.btnGfx, toggleGfx);
+bindToolbarBtn(els.btnTop, () => { pendingRank = -1; openTopModal(); });
+bindToolbarBtn(els.btnNew, triggerRestart);
+bindToolbarBtn(els.btnHelp, openHelp);
 
 // Modal controls
 function closeTopModal() {
@@ -2794,31 +2813,40 @@ function escapeHtml(s) {
 
 /* ---- Main loop ---- */
 function frame(now) {
-  stepDemo(now);
-  updateAnimation(now);
-  renderer.render(
-    {
-      gfxMode: settings.gfxMode,
-      shownBoard: shown.board,
-      realBoard: game.board,
-      anim,
-      sel,
-      hoverCell,
-      cursor,
-      showCursor,
-      pathSet: computePathSet(),
-      reachableSet: computeReachableSet(),
-      pathHint: settings.pathHint,
-      bestScore: bestScore(),
-      score: game.score,
-      crowned,
-      crownAnim,
-      nextColours: game.next,
-      nextCount: game.nextCount,
-      nextHint: settings.nextHint,
-    },
-    now
-  );
+  try {
+    stepDemo(now);
+    updateAnimation(now);
+    renderer.render(
+      {
+        gfxMode: settings.gfxMode,
+        shownBoard: shown.board,
+        realBoard: game.board,
+        anim,
+        sel,
+        hoverCell,
+        cursor,
+        showCursor,
+        pathSet: computePathSet(),
+        reachableSet: computeReachableSet(),
+        pathHint: settings.pathHint,
+        bestScore: bestScore(),
+        score: game.score,
+        crowned,
+        crownAnim,
+        nextColours: game.next,
+        nextCount: game.nextCount,
+        nextHint: settings.nextHint,
+      },
+      now
+    );
+  } catch (err) {
+    console.error('Game frame error:', err);
+    if (anim.active) {
+      anim.active = false;
+      anim.type = null;
+      shown = cloneGame(game);
+    }
+  }
   requestAnimationFrame(frame);
 }
 
