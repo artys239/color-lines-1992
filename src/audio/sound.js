@@ -101,6 +101,21 @@ class SoundEngine {
   gameOver() {
     [392, 349, 311, 261].forEach((hz, i) => this.tone(hz, 150, null, 0.07, i * 130));
   }
+
+  birthday() {
+    // Classic "Happy Birthday" melody (C major)
+    const melody = [
+      [392, 180], [392, 120], [440, 320], [392, 320], [523, 320], [494, 520],
+      [392, 180], [392, 120], [440, 320], [392, 320], [587, 320], [523, 520],
+      [392, 180], [392, 120], [784, 320], [659, 320], [523, 320], [494, 320], [440, 460],
+      [698, 180], [698, 120], [659, 320], [523, 320], [587, 320], [523, 600],
+    ];
+    let t = 0;
+    for (const [hz, dur] of melody) {
+      this.tone(hz, Math.max(80, dur - 30), null, 0.075, t);
+      t += dur;
+    }
+  }
 }
 
 export const sound = new SoundEngine();

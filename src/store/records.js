@@ -12,12 +12,15 @@ export function defaultTopTable() {
 export function loadState() {
   const defaults = {
     top: defaultTopTable(),
-    lastName: '',
+    lastName: 'Ирина',
     settings: {
       pathHint: true,
       sound: true,
       nextHint: true,
       gfxMode: 'hd', // 'hd' | 'pixel'
+      partyMode: true,
+      playerLabel: 'Ирина',
+      cardSeen: false,
     },
     bestStats: {
       gamesPlayed: 0,

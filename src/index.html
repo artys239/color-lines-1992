@@ -31,6 +31,7 @@
 
     <main class="stage-wrap">
       <canvas id="stageCanvas"></canvas>
+      <div class="crown-toast" id="crownToast" hidden></div>
     </main>
 
     <footer class="bottom-bar">
@@ -62,6 +63,11 @@
       <button class="fn-btn" id="btnNew" type="button" title="Начать новую игру (F6)">
         <span class="fn-keycap">F6</span>
         <span class="fn-label">НАЧАЛО</span>
+      </button>
+
+      <button class="fn-btn is-party" id="btnParty" type="button" title="Праздничная открытка, салют и имя игрока (F7)">
+        <span class="fn-keycap">🎉</span>
+        <span class="fn-label">ПРАЗДНИК</span>
       </button>
 
       <button class="fn-btn" id="btnHelp" type="button" title="Правила, управление и демо (Esc)">
@@ -129,6 +135,38 @@
       <div class="dialog-actions">
         <button class="retro-action-btn" id="demoBtn" type="button">Демо-бот</button>
         <button class="retro-action-btn primary" id="okHelpBtn" type="button">Играть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Birthday / Holiday Card Dialog -->
+  <div class="modal-backdrop" id="modalParty" hidden>
+    <div class="retro-dialog party-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar party-titlebar">
+        <span>🎉 С Днём Рождения, Мама!</span>
+        <button class="retro-close" id="closePartyBtn" type="button">✕</button>
+      </div>
+      <div class="retro-panel party-panel">
+        <div class="party-greeting">
+          <p class="party-lead">С Днём Рождения, любимая Мама! 💐</p>
+          <p>Пусть в жизни всё складывается так же легко и красиво, как цветные линии в ряд! Желаю крепкого здоровья, душевного тепла, радости каждый день, улыбок и побольше светлых, счастливых моментов.</p>
+          <p style="margin-bottom: 0;">Пусть эта любимая игра дарит уютные минуты отдыха — а корона Короля обязательно станет твоей! 👑</p>
+        </div>
+
+        <div class="party-controls">
+          <label class="party-check">
+            <input type="checkbox" id="partyModeToggle" checked>
+            <span>Праздничный режим (салют из искр при сборе линий и гирлянда)</span>
+          </label>
+          <div class="party-name-row">
+            <label for="playerLabelInput">Имя персонажа:</label>
+            <input class="retro-input party-name-input" id="playerLabelInput" type="text" maxlength="13" value="Ирина" placeholder="Ирина">
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="partyFireworksBtn" type="button">🎆 Салют и мелодия</button>
+        <button class="retro-action-btn primary" id="okPartyBtn" type="button">Играть</button>
       </div>
     </div>
   </div>

@@ -142,10 +142,10 @@ body.mode-pixel {
   cursor: pointer;
 }
 
-/* Bottom control panel (7 buttons like screenshot) */
+/* Bottom control panel (8 buttons: F1-F6, Party, Esc) */
 .bottom-bar {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 8px;
   padding: 8px 12px;
   background: var(--bevel-bg);
@@ -222,8 +222,81 @@ body.mode-pixel {
   color: #ff9d2e;
 }
 
+.fn-btn.is-party .fn-label {
+  color: #ffd838;
+  text-shadow: 0 0 6px rgba(255, 216, 56, 0.45);
+}
+
 .fn-btn:hover .fn-label {
   filter: brightness(1.2);
+}
+
+/* Crown win toast */
+.crown-toast {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(12, 16, 12, 0.92);
+  color: var(--gold);
+  border: 2px solid #ffd828;
+  padding: 8px 16px;
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+  z-index: 20;
+  pointer-events: none;
+  max-width: 90%;
+}
+
+/* Birthday Card styles */
+.party-titlebar {
+  background: linear-gradient(90deg, #8a1454, #c6285a);
+}
+
+.party-greeting {
+  line-height: 1.5;
+  color: #f4f2ee;
+}
+
+.party-lead {
+  margin-top: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.party-controls {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #263226;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.party-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #cfe8cf;
+  cursor: pointer;
+}
+
+.party-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.party-name-input {
+  margin-top: 0;
+  padding: 5px 8px;
+  font-size: 14px;
+  flex: 1;
 }
 
 /* Modals (Top 10, Name entry, Help) */
@@ -421,10 +494,6 @@ body.mode-pixel {
     font-size: 11px;
     padding: 3px 2px;
   }
-
-  .fn-btn:last-child {
-    grid-column: span 2;
-  }
 }
 
   </style>
@@ -451,6 +520,7 @@ body.mode-pixel {
 
     <main class="stage-wrap">
       <canvas id="stageCanvas"></canvas>
+      <div class="crown-toast" id="crownToast" hidden></div>
     </main>
 
     <footer class="bottom-bar">
@@ -482,6 +552,11 @@ body.mode-pixel {
       <button class="fn-btn" id="btnNew" type="button" title="Начать новую игру (F6)">
         <span class="fn-keycap">F6</span>
         <span class="fn-label">НАЧАЛО</span>
+      </button>
+
+      <button class="fn-btn is-party" id="btnParty" type="button" title="Праздничная открытка, салют и имя игрока (F7)">
+        <span class="fn-keycap">🎉</span>
+        <span class="fn-label">ПРАЗДНИК</span>
       </button>
 
       <button class="fn-btn" id="btnHelp" type="button" title="Правила, управление и демо (Esc)">
@@ -549,6 +624,38 @@ body.mode-pixel {
       <div class="dialog-actions">
         <button class="retro-action-btn" id="demoBtn" type="button">Демо-бот</button>
         <button class="retro-action-btn primary" id="okHelpBtn" type="button">Играть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Birthday / Holiday Card Dialog -->
+  <div class="modal-backdrop" id="modalParty" hidden>
+    <div class="retro-dialog party-dialog" role="dialog" aria-modal="true">
+      <div class="retro-titlebar party-titlebar">
+        <span>🎉 С Днём Рождения, Мама!</span>
+        <button class="retro-close" id="closePartyBtn" type="button">✕</button>
+      </div>
+      <div class="retro-panel party-panel">
+        <div class="party-greeting">
+          <p class="party-lead">С Днём Рождения, любимая Мама! 💐</p>
+          <p>Пусть в жизни всё складывается так же легко и красиво, как цветные линии в ряд! Желаю крепкого здоровья, душевного тепла, радости каждый день, улыбок и побольше светлых, счастливых моментов.</p>
+          <p style="margin-bottom: 0;">Пусть эта любимая игра дарит уютные минуты отдыха — а корона Короля обязательно станет твоей! 👑</p>
+        </div>
+
+        <div class="party-controls">
+          <label class="party-check">
+            <input type="checkbox" id="partyModeToggle" checked>
+            <span>Праздничный режим (салют из искр при сборе линий и гирлянда)</span>
+          </label>
+          <div class="party-name-row">
+            <label for="playerLabelInput">Имя персонажа:</label>
+            <input class="retro-input party-name-input" id="playerLabelInput" type="text" maxlength="13" value="Ирина" placeholder="Ирина">
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="retro-action-btn" id="partyFireworksBtn" type="button">🎆 Салют и мелодия</button>
+        <button class="retro-action-btn primary" id="okPartyBtn" type="button">Играть</button>
       </div>
     </div>
   </div>
@@ -1321,6 +1428,21 @@ class SoundEngine {
   gameOver() {
     [392, 349, 311, 261].forEach((hz, i) => this.tone(hz, 150, null, 0.07, i * 130));
   }
+
+  birthday() {
+    // Classic "Happy Birthday" melody (C major)
+    const melody = [
+      [392, 180], [392, 120], [440, 320], [392, 320], [523, 320], [494, 520],
+      [392, 180], [392, 120], [440, 320], [392, 320], [587, 320], [523, 520],
+      [392, 180], [392, 120], [784, 320], [659, 320], [523, 320], [494, 320], [440, 460],
+      [698, 180], [698, 120], [659, 320], [523, 320], [587, 320], [523, 600],
+    ];
+    let t = 0;
+    for (const [hz, dur] of melody) {
+      this.tone(hz, Math.max(80, dur - 30), null, 0.075, t);
+      t += dur;
+    }
+  }
 }
 const sound = new SoundEngine();
 
@@ -1880,6 +2002,8 @@ class StageRenderer {
     this.ctx = canvas.getContext('2d');
     this.previewCanvas = previewCanvas;
     this.previewCtx = previewCanvas.getContext('2d');
+    this.particles = [];
+    this.lastParticleNow = 0;
     this.layout = {
       mode: 'landscape',
       boardX: 0,
@@ -1992,9 +2116,127 @@ class StageRenderer {
     return { x, y };
   }
 
+  spawnLineSparks(cells) {
+    const lay = this.layout;
+    for (const { x, y, color } of cells) {
+      const cx = lay.boardX + (x - 0.5) * lay.cellW;
+      const cy = lay.boardY + (y - 0.5) * lay.cellH;
+      const col = BALL_COLORS[color];
+      const palette = col ? [col.light, col.mid, '#ffff88', '#ffffff'] : ['#ffff88', '#ffffff'];
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+        const speed = 55 + Math.random() * 125;
+        this.particles.push({
+          kind: 'spark',
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          size: 2.5 + Math.random() * 3,
+          color: palette[i % palette.length],
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.35,
+        });
+      }
+    }
+  }
+
+  spawnConfetti(count = 90) {
+    const w = this.cssW || 640;
+    const h = this.cssH || 360;
+    const colors = ['#ff3858', '#ffd828', '#2fe62f', '#38dcff', '#ff58ff', '#ff9428', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        kind: 'confetti',
+        x: Math.random() * w,
+        y: -10 - Math.random() * (h * 0.35),
+        vx: (Math.random() - 0.5) * 70,
+        vy: 75 + Math.random() * 115,
+        size: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8,
+        color: colors[i % colors.length],
+        life: 0,
+        maxLife: 2.4 + Math.random() * 1.4,
+      });
+    }
+  }
+
+  updateAndDrawParticles(ctx, now) {
+    if (!this.particles.length) {
+      this.lastParticleNow = now;
+      return;
+    }
+    const dt = this.lastParticleNow ? Math.min(0.05, Math.max(0.001, (now - this.lastParticleNow) / 1000)) : 0.016;
+    this.lastParticleNow = now;
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind === 'spark') {
+        p.vy += 210 * dt;
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        p.vy += 40 * dt;
+        p.vx *= 0.99;
+        p.rot += p.vrot * dt;
+        const alpha = p.life > p.maxLife * 0.75 ? Math.max(0, 1 - (p.life - p.maxLife * 0.75) / (p.maxLife * 0.25)) : 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.3, p.size * 1.2, p.size * 0.6);
+        ctx.restore();
+      }
+    }
+  }
+
+  drawGarland(ctx, now) {
+    const w = this.cssW;
+    const bulbs = Math.max(10, Math.floor(w / 46));
+    const colors = ['#ff4466', '#ffd828', '#34e834', '#38dcff', '#ff66ff'];
+    ctx.save();
+    ctx.strokeStyle = 'rgba(180, 180, 190, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i <= bulbs; i++) {
+      const x = (i / bulbs) * w;
+      const y = 3 + Math.sin(i * Math.PI) * 3;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    for (let i = 1; i < bulbs; i++) {
+      const x = (i / bulbs) * w;
+      const y = 5 + (i % 2 === 0 ? 1 : 3);
+      const glow = 0.55 + 0.45 * Math.sin(now / 360 + i * 1.3);
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   render(state, now) {
     this.resize();
-    const { gfxMode, shownBoard, realBoard, anim, sel, hoverCell, cursor, showCursor, pathSet, reachableSet, pathHint, bestScore, score, crowned, crownAnim, nextColours, nextCount, nextHint } = state;
+    const { gfxMode, shownBoard, realBoard, anim, sel, hoverCell, cursor, showCursor, pathSet, reachableSet, pathHint, bestScore, score, crowned, crownAnim, nextColours, nextCount, nextHint, partyMode, playerLabel } = state;
     const ctx = this.ctx;
     const isPixel = gfxMode === 'pixel';
     ctx.imageSmoothingEnabled = !isPixel;
@@ -2030,7 +2272,7 @@ class StageRenderer {
       hasCrown: crowned,
       sad: false,
       bounceOffset: pretenderBounce,
-      label: 'Претендент',
+      label: playerLabel || 'Ирина',
     });
 
     // Portrait divider or subtle score crown flash
@@ -2164,6 +2406,12 @@ class StageRenderer {
       );
     }
 
+    // Festive garland & celebration particles (sparks / confetti)
+    if (partyMode) {
+      this.drawGarland(ctx, now);
+    }
+    this.updateAndDrawParticles(ctx, now);
+
     // Render top "Next colors" preview strip
     this.renderPreview(gfxMode, nextColours, nextCount, nextHint);
   }
@@ -2204,12 +2452,15 @@ function defaultTopTable() {
 function loadState() {
   const defaults = {
     top: defaultTopTable(),
-    lastName: '',
+    lastName: 'Ирина',
     settings: {
       pathHint: true,
       sound: true,
       nextHint: true,
       gfxMode: 'hd', // 'hd' | 'pixel'
+      partyMode: true,
+      playerLabel: 'Ирина',
+      cardSeen: false,
     },
     bestStats: {
       gamesPlayed: 0,
@@ -2282,8 +2533,10 @@ const els = {
   btnGfx: $('btnGfx'),
   btnTop: $('btnTop'),
   btnNew: $('btnNew'),
+  btnParty: $('btnParty'),
   btnHelp: $('btnHelp'),
   gfxLabel: $('gfxLabel'),
+  crownToast: $('crownToast'),
   modalTop: $('modalTop'),
   topTableBody: $('topTableBody'),
   topSummary: $('topSummary'),
@@ -2291,6 +2544,9 @@ const els = {
   nameInput: $('nameInput'),
   namePromptScore: $('namePromptScore'),
   modalHelp: $('modalHelp'),
+  modalParty: $('modalParty'),
+  partyModeToggle: $('partyModeToggle'),
+  playerLabelInput: $('playerLabelInput'),
 };
 
 let game = null;
@@ -2308,6 +2564,7 @@ let lastDemoStep = 0;
 let pendingRank = -1;
 let pendingScore = 0;
 let pendingReason = 'gameover'; // 'gameover' | 'restart'
+let crownToastTimer = null;
 
 let anim = {
   active: false,
@@ -2448,6 +2705,8 @@ function finishTurnAnimation() {
     crowned = true;
     crownAnim = { active: true, start: performance.now() };
     sound.crown();
+    renderer.spawnConfetti(110);
+    showCrownToast(`👑 Корона твоя, ${settings.playerLabel || 'Ирина'}! С Днём Рождения, Мама!`);
   }
 
   if (lnGameOver(game)) {
@@ -2480,15 +2739,22 @@ function updateAnimation(now) {
 
     let gone = 0;
     let grown = 0;
+    const vanishedCells = [];
     for (let y = 1; y <= 9; y++) {
       for (let x = 1; x <= 9; x++) {
-        if (shown.board[x][y] > 0 && game.board[x][y] === 0) gone++;
+        if (shown.board[x][y] > 0 && game.board[x][y] === 0) {
+          gone++;
+          vanishedCells.push({ x, y, color: shown.board[x][y] });
+        }
         if (shown.board[x][y] === 0 && game.board[x][y] > 0) grown++;
       }
     }
 
     if (gone > 0) {
       sound.vanish(gone);
+      if (settings.partyMode) {
+        renderer.spawnLineSparks(vanishedCells);
+      }
       anim = {
         active: true,
         type: 'vanish',
@@ -2547,13 +2813,45 @@ function updateAnimation(now) {
 /* ---- Modals & Top Ten ---- */
 
 function modalOpen() {
-  return !els.modalTop.hidden || !els.modalName.hidden || !els.modalHelp.hidden;
+  return !els.modalTop.hidden || !els.modalName.hidden || !els.modalHelp.hidden || !els.modalParty.hidden;
 }
 
 function closeAllModals() {
   els.modalTop.hidden = true;
   els.modalName.hidden = true;
   els.modalHelp.hidden = true;
+  els.modalParty.hidden = true;
+}
+
+function showCrownToast(text) {
+  if (!els.crownToast) return;
+  els.crownToast.textContent = text;
+  els.crownToast.hidden = false;
+  clearTimeout(crownToastTimer);
+  crownToastTimer = setTimeout(() => {
+    els.crownToast.hidden = true;
+  }, 4800);
+}
+
+function openPartyModal(playMusic = true) {
+  closeAllModals();
+  els.partyModeToggle.checked = !!settings.partyMode;
+  els.playerLabelInput.value = settings.playerLabel || 'Ирина';
+  els.modalParty.hidden = false;
+  renderer.spawnConfetti(90);
+  if (playMusic && settings.sound) {
+    sound.birthday();
+  }
+}
+
+function closePartyModal() {
+  const newLabel = els.playerLabelInput.value.trim().slice(0, 13) || 'Ирина';
+  settings.playerLabel = newLabel;
+  settings.partyMode = !!els.partyModeToggle.checked;
+  settings.cardSeen = true;
+  if (!lastPlayerName) lastPlayerName = newLabel;
+  persist();
+  closeAllModals();
 }
 
 function renderTopModal(summaryText = '') {
@@ -2724,6 +3022,13 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (modalOpen()) {
+    if (!els.modalParty.hidden) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePartyModal();
+      }
+      return;
+    }
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const shouldRestart = !els.modalTop.hidden && (lnGameOver(game) || pendingReason === 'restart');
@@ -2736,7 +3041,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'Escape'].includes(e.key)) {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'Escape'].includes(e.key)) {
     e.preventDefault();
   }
 
@@ -2746,6 +3051,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'F4') toggleGfx();
   else if (e.key === 'F5') { pendingRank = -1; openTopModal(); }
   else if (e.key === 'F6') triggerRestart();
+  else if (e.key === 'F7') openPartyModal(true);
   else if (e.key === 'Escape') openHelp();
   else if (e.key === 'ArrowLeft') { showCursor = true; cursor.x = cursor.x > 1 ? cursor.x - 1 : 9; }
   else if (e.key === 'ArrowRight') { showCursor = true; cursor.x = cursor.x < 9 ? cursor.x + 1 : 1; }
@@ -2768,6 +3074,7 @@ bindToolbarBtn(els.btnHint, toggleHint);
 bindToolbarBtn(els.btnGfx, toggleGfx);
 bindToolbarBtn(els.btnTop, () => { pendingRank = -1; openTopModal(); });
 bindToolbarBtn(els.btnNew, triggerRestart);
+bindToolbarBtn(els.btnParty, () => openPartyModal(true));
 bindToolbarBtn(els.btnHelp, openHelp);
 
 // Modal controls
@@ -2797,6 +3104,21 @@ $('skipNameBtn').addEventListener('click', () => {
 
 $('closeHelpBtn').addEventListener('click', closeAllModals);
 $('okHelpBtn').addEventListener('click', closeAllModals);
+$('closePartyBtn').addEventListener('click', closePartyModal);
+$('okPartyBtn').addEventListener('click', closePartyModal);
+$('partyFireworksBtn').addEventListener('click', () => {
+  renderer.spawnConfetti(110);
+  if (settings.sound) sound.birthday();
+});
+els.partyModeToggle.addEventListener('change', () => {
+  settings.partyMode = !!els.partyModeToggle.checked;
+  persist();
+});
+els.playerLabelInput.addEventListener('input', () => {
+  const val = els.playerLabelInput.value.trim().slice(0, 13);
+  settings.playerLabel = val || 'Ирина';
+  persist();
+});
 $('demoBtn').addEventListener('click', () => {
   closeAllModals();
   startNewGame(1);
@@ -2833,6 +3155,8 @@ function frame(now) {
         nextColours: game.next,
         nextCount: game.nextCount,
         nextHint: settings.nextHint,
+        partyMode: !!settings.partyMode,
+        playerLabel: settings.playerLabel || 'Ирина',
       },
       now
     );
@@ -2848,6 +3172,9 @@ function frame(now) {
 }
 
 startNewGame();
+if (!settings.cardSeen) {
+  openPartyModal(false);
+}
 requestAnimationFrame(frame);
 
 })();

@@ -93,13 +93,15 @@ const manifest = {
   background_color: '#000000',
   theme_color: '#b4b4b4',
   icons: [
-    { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+    { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
   ],
 };
 fs.writeFileSync(path.join(wwwDir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2), 'utf8');
 
-const swJs = `const CACHE_NAME = 'color-lines-1992-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const swJs = `const CACHE_NAME = 'color-lines-1992-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

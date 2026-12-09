@@ -31,6 +31,10 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          cp -r assets/android-icons/mipmap-* android/app/src/main/res/
+          if [ -f android/app/src/main/res/values/ic_launcher_background.xml ]; then
+            sed -i 's/#[0-9A-Fa-f]\{6\}/#1A1C24/g' android/app/src/main/res/values/ic_launcher_background.xml
+          fi
           npx cap sync android
 
       - name: Build Debug APK

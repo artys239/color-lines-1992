@@ -1,5 +1,5 @@
 import { drawBall, drawCell, drawMascotStage } from './art.js';
-import { UI_COLORS } from './theme.js';
+import { BALL_COLORS, UI_COLORS } from './theme.js';
 
 export class StageRenderer {
   constructor(canvas, previewCanvas) {
@@ -7,6 +7,8 @@ export class StageRenderer {
     this.ctx = canvas.getContext('2d');
     this.previewCanvas = previewCanvas;
     this.previewCtx = previewCanvas.getContext('2d');
+    this.particles = [];
+    this.lastParticleNow = 0;
     this.layout = {
       mode: 'landscape',
       boardX: 0,
@@ -119,9 +121,127 @@ export class StageRenderer {
     return { x, y };
   }
 
+  spawnLineSparks(cells) {
+    const lay = this.layout;
+    for (const { x, y, color } of cells) {
+      const cx = lay.boardX + (x - 0.5) * lay.cellW;
+      const cy = lay.boardY + (y - 0.5) * lay.cellH;
+      const col = BALL_COLORS[color];
+      const palette = col ? [col.light, col.mid, '#ffff88', '#ffffff'] : ['#ffff88', '#ffffff'];
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+        const speed = 55 + Math.random() * 125;
+        this.particles.push({
+          kind: 'spark',
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          size: 2.5 + Math.random() * 3,
+          color: palette[i % palette.length],
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.35,
+        });
+      }
+    }
+  }
+
+  spawnConfetti(count = 90) {
+    const w = this.cssW || 640;
+    const h = this.cssH || 360;
+    const colors = ['#ff3858', '#ffd828', '#2fe62f', '#38dcff', '#ff58ff', '#ff9428', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        kind: 'confetti',
+        x: Math.random() * w,
+        y: -10 - Math.random() * (h * 0.35),
+        vx: (Math.random() - 0.5) * 70,
+        vy: 75 + Math.random() * 115,
+        size: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8,
+        color: colors[i % colors.length],
+        life: 0,
+        maxLife: 2.4 + Math.random() * 1.4,
+      });
+    }
+  }
+
+  updateAndDrawParticles(ctx, now) {
+    if (!this.particles.length) {
+      this.lastParticleNow = now;
+      return;
+    }
+    const dt = this.lastParticleNow ? Math.min(0.05, Math.max(0.001, (now - this.lastParticleNow) / 1000)) : 0.016;
+    this.lastParticleNow = now;
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind === 'spark') {
+        p.vy += 210 * dt;
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        p.vy += 40 * dt;
+        p.vx *= 0.99;
+        p.rot += p.vrot * dt;
+        const alpha = p.life > p.maxLife * 0.75 ? Math.max(0, 1 - (p.life - p.maxLife * 0.75) / (p.maxLife * 0.25)) : 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.3, p.size * 1.2, p.size * 0.6);
+        ctx.restore();
+      }
+    }
+  }
+
+  drawGarland(ctx, now) {
+    const w = this.cssW;
+    const bulbs = Math.max(10, Math.floor(w / 46));
+    const colors = ['#ff4466', '#ffd828', '#34e834', '#38dcff', '#ff66ff'];
+    ctx.save();
+    ctx.strokeStyle = 'rgba(180, 180, 190, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i <= bulbs; i++) {
+      const x = (i / bulbs) * w;
+      const y = 3 + Math.sin(i * Math.PI) * 3;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    for (let i = 1; i < bulbs; i++) {
+      const x = (i / bulbs) * w;
+      const y = 5 + (i % 2 === 0 ? 1 : 3);
+      const glow = 0.55 + 0.45 * Math.sin(now / 360 + i * 1.3);
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   render(state, now) {
     this.resize();
-    const { gfxMode, shownBoard, realBoard, anim, sel, hoverCell, cursor, showCursor, pathSet, reachableSet, pathHint, bestScore, score, crowned, crownAnim, nextColours, nextCount, nextHint } = state;
+    const { gfxMode, shownBoard, realBoard, anim, sel, hoverCell, cursor, showCursor, pathSet, reachableSet, pathHint, bestScore, score, crowned, crownAnim, nextColours, nextCount, nextHint, partyMode, playerLabel } = state;
     const ctx = this.ctx;
     const isPixel = gfxMode === 'pixel';
     ctx.imageSmoothingEnabled = !isPixel;
@@ -157,7 +277,7 @@ export class StageRenderer {
       hasCrown: crowned,
       sad: false,
       bounceOffset: pretenderBounce,
-      label: 'Претендент',
+      label: playerLabel || 'Ирина',
     });
 
     // Portrait divider or subtle score crown flash
@@ -290,6 +410,12 @@ export class StageRenderer {
         lay.cellH - 4
       );
     }
+
+    // Festive garland & celebration particles (sparks / confetti)
+    if (partyMode) {
+      this.drawGarland(ctx, now);
+    }
+    this.updateAndDrawParticles(ctx, now);
 
     // Render top "Next colors" preview strip
     this.renderPreview(gfxMode, nextColours, nextCount, nextHint);

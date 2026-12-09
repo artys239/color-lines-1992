@@ -37,8 +37,10 @@ const els = {
   btnGfx: $('btnGfx'),
   btnTop: $('btnTop'),
   btnNew: $('btnNew'),
+  btnParty: $('btnParty'),
   btnHelp: $('btnHelp'),
   gfxLabel: $('gfxLabel'),
+  crownToast: $('crownToast'),
   modalTop: $('modalTop'),
   topTableBody: $('topTableBody'),
   topSummary: $('topSummary'),
@@ -46,6 +48,9 @@ const els = {
   nameInput: $('nameInput'),
   namePromptScore: $('namePromptScore'),
   modalHelp: $('modalHelp'),
+  modalParty: $('modalParty'),
+  partyModeToggle: $('partyModeToggle'),
+  playerLabelInput: $('playerLabelInput'),
 };
 
 let game = null;
@@ -63,6 +68,7 @@ let lastDemoStep = 0;
 let pendingRank = -1;
 let pendingScore = 0;
 let pendingReason = 'gameover'; // 'gameover' | 'restart'
+let crownToastTimer = null;
 
 let anim = {
   active: false,
@@ -203,6 +209,8 @@ function finishTurnAnimation() {
     crowned = true;
     crownAnim = { active: true, start: performance.now() };
     sound.crown();
+    renderer.spawnConfetti(110);
+    showCrownToast(`👑 Корона твоя, ${settings.playerLabel || 'Ирина'}! С Днём Рождения, Мама!`);
   }
 
   if (lnGameOver(game)) {
@@ -235,15 +243,22 @@ function updateAnimation(now) {
 
     let gone = 0;
     let grown = 0;
+    const vanishedCells = [];
     for (let y = 1; y <= 9; y++) {
       for (let x = 1; x <= 9; x++) {
-        if (shown.board[x][y] > 0 && game.board[x][y] === 0) gone++;
+        if (shown.board[x][y] > 0 && game.board[x][y] === 0) {
+          gone++;
+          vanishedCells.push({ x, y, color: shown.board[x][y] });
+        }
         if (shown.board[x][y] === 0 && game.board[x][y] > 0) grown++;
       }
     }
 
     if (gone > 0) {
       sound.vanish(gone);
+      if (settings.partyMode) {
+        renderer.spawnLineSparks(vanishedCells);
+      }
       anim = {
         active: true,
         type: 'vanish',
@@ -302,13 +317,45 @@ function updateAnimation(now) {
 /* ---- Modals & Top Ten ---- */
 
 function modalOpen() {
-  return !els.modalTop.hidden || !els.modalName.hidden || !els.modalHelp.hidden;
+  return !els.modalTop.hidden || !els.modalName.hidden || !els.modalHelp.hidden || !els.modalParty.hidden;
 }
 
 function closeAllModals() {
   els.modalTop.hidden = true;
   els.modalName.hidden = true;
   els.modalHelp.hidden = true;
+  els.modalParty.hidden = true;
+}
+
+function showCrownToast(text) {
+  if (!els.crownToast) return;
+  els.crownToast.textContent = text;
+  els.crownToast.hidden = false;
+  clearTimeout(crownToastTimer);
+  crownToastTimer = setTimeout(() => {
+    els.crownToast.hidden = true;
+  }, 4800);
+}
+
+function openPartyModal(playMusic = true) {
+  closeAllModals();
+  els.partyModeToggle.checked = !!settings.partyMode;
+  els.playerLabelInput.value = settings.playerLabel || 'Ирина';
+  els.modalParty.hidden = false;
+  renderer.spawnConfetti(90);
+  if (playMusic && settings.sound) {
+    sound.birthday();
+  }
+}
+
+function closePartyModal() {
+  const newLabel = els.playerLabelInput.value.trim().slice(0, 13) || 'Ирина';
+  settings.playerLabel = newLabel;
+  settings.partyMode = !!els.partyModeToggle.checked;
+  settings.cardSeen = true;
+  if (!lastPlayerName) lastPlayerName = newLabel;
+  persist();
+  closeAllModals();
 }
 
 function renderTopModal(summaryText = '') {
@@ -479,6 +526,13 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (modalOpen()) {
+    if (!els.modalParty.hidden) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePartyModal();
+      }
+      return;
+    }
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const shouldRestart = !els.modalTop.hidden && (lnGameOver(game) || pendingReason === 'restart');
@@ -491,7 +545,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'Escape'].includes(e.key)) {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'Escape'].includes(e.key)) {
     e.preventDefault();
   }
 
@@ -501,6 +555,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'F4') toggleGfx();
   else if (e.key === 'F5') { pendingRank = -1; openTopModal(); }
   else if (e.key === 'F6') triggerRestart();
+  else if (e.key === 'F7') openPartyModal(true);
   else if (e.key === 'Escape') openHelp();
   else if (e.key === 'ArrowLeft') { showCursor = true; cursor.x = cursor.x > 1 ? cursor.x - 1 : 9; }
   else if (e.key === 'ArrowRight') { showCursor = true; cursor.x = cursor.x < 9 ? cursor.x + 1 : 1; }
@@ -523,6 +578,7 @@ bindToolbarBtn(els.btnHint, toggleHint);
 bindToolbarBtn(els.btnGfx, toggleGfx);
 bindToolbarBtn(els.btnTop, () => { pendingRank = -1; openTopModal(); });
 bindToolbarBtn(els.btnNew, triggerRestart);
+bindToolbarBtn(els.btnParty, () => openPartyModal(true));
 bindToolbarBtn(els.btnHelp, openHelp);
 
 // Modal controls
@@ -552,6 +608,21 @@ $('skipNameBtn').addEventListener('click', () => {
 
 $('closeHelpBtn').addEventListener('click', closeAllModals);
 $('okHelpBtn').addEventListener('click', closeAllModals);
+$('closePartyBtn').addEventListener('click', closePartyModal);
+$('okPartyBtn').addEventListener('click', closePartyModal);
+$('partyFireworksBtn').addEventListener('click', () => {
+  renderer.spawnConfetti(110);
+  if (settings.sound) sound.birthday();
+});
+els.partyModeToggle.addEventListener('change', () => {
+  settings.partyMode = !!els.partyModeToggle.checked;
+  persist();
+});
+els.playerLabelInput.addEventListener('input', () => {
+  const val = els.playerLabelInput.value.trim().slice(0, 13);
+  settings.playerLabel = val || 'Ирина';
+  persist();
+});
 $('demoBtn').addEventListener('click', () => {
   closeAllModals();
   startNewGame(1);
@@ -588,6 +659,8 @@ function frame(now) {
         nextColours: game.next,
         nextCount: game.nextCount,
         nextHint: settings.nextHint,
+        partyMode: !!settings.partyMode,
+        playerLabel: settings.playerLabel || 'Ирина',
       },
       now
     );
@@ -603,4 +676,7 @@ function frame(now) {
 }
 
 startNewGame();
+if (!settings.cardSeen) {
+  openPartyModal(false);
+}
 requestAnimationFrame(frame);
